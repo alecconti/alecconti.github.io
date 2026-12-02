@@ -8,7 +8,7 @@ A bookshelf. Work is bound as books, and the notebooks show what I'm learning, p
 - `js/textures.js`: cloth, foil and paper drawn on canvases.
 - `js/vendor/three.module.min.js`: Three.js r170, kept here so the site does not depend on a CDN.
 
-To add a book by hand, add an entry to `STATIC_BOOKS` in `js/books.js`. The PNC book is a placeholder there.
+To add a book by hand, add an entry to `STATIC_BOOKS` in `js/books.js`.
 
 In Lexicon, mark a book Reading or Finished on its source page to move it between shelves. Tag anything `Private` to keep it off the site.
 

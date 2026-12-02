@@ -127,20 +127,42 @@ const federated = internship({
   thickness: 0.46,
 });
 
-// The PNC book is still being written. Replace `blocks` with the real chapters.
 const pnc = {
   id: 'pnc',
   section: 'work',
   title: 'PNC',
-  subtitle: 'Forthcoming',
+  subtitle: 'Quantitative Analyst, since 2025',
   cloth: '#3e5a66',
   foil: '#e39a5c',
   height: 2.3,
   width: 1.55,
-  thickness: 0.36,
-  spec: { Binding: 'Slate cloth, copper foil', Format: '6 × 9 in, sewn', Theme: 'Banking, data and retention', Status: 'In preparation' },
+  thickness: 0.5,
+  spec: {
+    Binding: 'Slate cloth, copper foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Banking, data and retention',
+    Period: 'Aug 2025 – present',
+    Location: 'Pittsburgh',
+  },
   blocks: () => [
-    b(`<h2>This volume is still at the printer.</h2><p class="lede">Notes from my time at PNC are being written up and will be bound here soon.</p>`),
+    b(`<h2>Quantitative Analyst</h2><p class="meta">Aug 2025 – present · Pittsburgh</p><p class="lede">PNC Bank’s Quantitative Analytics Development Program: data science rotations through model backtesting, stress testing and, now, marketing growth.</p>`),
+    chapter('Marketing growth', 'Current rotation'),
+    ...list([
+      'Rebuilt the predictive retention model behind marketing’s customer lifetime value (CLV) work. A sum-of-squared-errors curve fit became <strong>maximum-likelihood probabilistic models</strong> (shifted beta-geometric, beta discrete Weibull), checked with likelihood-ratio tests and backtests. It’s adopted for checking-account modeling, with rollout to every asset class planned for the next budget cycle.',
+      'Designed and own an agent that runs marketing’s retention modeling workflow for retail deposit products, replacing <strong>about 20 Jupyter notebooks</strong> with one tool and a shareable dashboard. Prototyped in GitHub Copilot CLI, then moved to Microsoft 365 Copilot so the whole team can use it.',
+      'Worked with product strategy leaders to bring recent onboarding enhancements into growth forecasts through statistical exploration and testing.',
+      'In progress: extending the retention agent into a customer-value product that measures customer and residual lifetime value and tracks forecast accuracy.',
+    ]),
+    chapter('Model monitoring'),
+    ...list([
+      'Built a document-automation tool (Node.js, FastAPI, GitHub Copilot CLI) to replace an unreliable vendor tool. It regenerates the charts and narrative for <strong>about 10 backtesting reports</strong>, and an agent finds the model code behind each one, so fewer people are needed to produce the documentation. Presented it to <strong>about 300 people</strong> at a lunch-and-learn.',
+      'Built Python and PySpark workflows that reproduce monitoring reports and trace data discrepancies across systems. Found and fixed <strong>21 data-quality issues</strong> in a single monitoring run, together with model owners and data teams.',
+    ]),
+    chapter('Tools & methods'),
+    b(`<h3>Tools</h3>`),
+    tags(['Python', 'PySpark', 'SQL', 'Node.js', 'FastAPI', 'GitHub Copilot CLI', 'Microsoft 365 Copilot', 'Jupyter']),
+    b(`<h3>Methods</h3>`),
+    tags(['Maximum likelihood', 'Shifted beta-geometric', 'Beta discrete Weibull', 'Likelihood-ratio tests', 'Backtesting', 'Customer lifetime value']),
   ],
 };
 
