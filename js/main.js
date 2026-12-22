@@ -13,6 +13,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lookName = chooseLook();
 const look = LOOKS[lookName];
 document.documentElement.dataset.look = lookName;
+document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 
 const FOV = 30;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -25,7 +26,7 @@ const caption = $('#caption');
 
 async function loadFeed() {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5000);
+  const timer = setTimeout(() => ctrl.abort(), 3000); // the room doesn't wait longer than that
   try {
     const res = await fetch(LEXICON_FEED, { signal: ctrl.signal });
     if (!res.ok) throw new Error(String(res.status));
@@ -177,7 +178,8 @@ async function main() {
   y += 0.72;
   plates.push(y);
   const tower = { group: new THREE.Group(), top: y, plates };
-  const room = buildRoom(studio, look, tower, { narrow: stage.clientWidth / stage.clientHeight < 0.9, calm: reduceMotion });
+  const narrow = stage.clientWidth / stage.clientHeight < 0.9;
+  const room = buildRoom(studio, look, tower, { narrow, calm: reduceMotion });
 
   /* Books, lying on their backs with the spines facing out */
   const FLAT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(vec(0, 0, -1), vec(-1, 0, 0), vec(0, 1, 0)));
@@ -279,13 +281,13 @@ async function main() {
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const portrait = () => camera.aspect < 0.9;
   const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * camera.aspect));
-  const home = () => Math.min(56, fit(portrait() ? 14 : 29, 23.4));
+  const home = () => Math.min(56, portrait() ? fit(14, 27) : fit(29, 23.4));
   const farthest = () => Math.min(56, home() * 1.12);
 
   const VIEWS = {
     room: (standing = mischief.standing) => {
       if (!standing) return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
-      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 9.8 : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
+      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 10.6 : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
     },
     shelf: () => {
       if (!mischief.standing) return VIEWS.room();
@@ -321,10 +323,17 @@ async function main() {
     camera.updateMatrixWorld();
   }
 
+  /** The room was arranged for a wide screen or a tall one. If it has been turned, start again. */
+  function rearrange() {
+    if (!current && (narrow ? camera.aspect > 0.98 : camera.aspect < 0.84)) location.reload();
+  }
+  let turning = 0;
   function resize() {
     view.w = Math.max(1, stage.clientWidth);
     view.h = Math.max(1, stage.clientHeight);
     camera.aspect = view.w / view.h;
+    clearTimeout(turning);
+    turning = setTimeout(rearrange, 400);
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
     studio.resize(view.w, view.h);
@@ -444,6 +453,7 @@ async function main() {
       s.uSelf.value = s.slot;
       s.lift = 0;
       place(s);
+      rearrange();
     }
   }
 

@@ -367,7 +367,15 @@ const SURFACE = {
         vec2 g = vec2(texture2D(tPlaster, q + vec2(e, 0.0)).b, texture2D(tPlaster, q + vec2(0.0, e)).b) - h;
         normal = normalize(normal - (viewMatrix * vec4(abs(vGeo.y) > 0.5 ? vec3(g.x, 0.0, g.y) : vec3(g, 0.0), 0.0)).xyz * 0.07);
       }`,
-    ao: '', end: '',
+    // light that finds its way between the shelves bounces from red to red, and stays red
+    ao: /* glsl */ `
+      {
+        float seen = 1.0 - hidden;
+        vec3 c = diffuseColor.rgb;
+        vec3 bounced = ((seen * (2.0404 * c - 0.3324) - 4.7951 * c + 0.6417) * seen + 2.7552 * c + 0.6903) * seen;
+        spill += 2.0 * max(vec3(0.0), bounced - seen);
+      }`,
+    end: '',
   },
   clay: {
     pars: 'uniform sampler2D tPlaster;',
