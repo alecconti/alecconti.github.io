@@ -212,3 +212,25 @@ export function ribbonGeometry(W, H, drop) {
   g.computeVertexNormals();
   return g;
 }
+
+/** Several geometries as one, so they cost a single draw. All must carry the same attributes. */
+export function merged(list) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, { itemSize }] of Object.entries(list[0].attributes)) {
+    const all = new Float32Array(list.reduce((n, part) => n + part.attributes[name].array.length, 0));
+    let at = 0;
+    for (const part of list) {
+      all.set(part.attributes[name].array, at);
+      at += part.attributes[name].array.length;
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(all, itemSize));
+  }
+  const index = [];
+  let from = 0;
+  for (const part of list) {
+    for (const i of part.index.array) index.push(i + from);
+    from += part.attributes.position.count;
+  }
+  g.setIndex(index);
+  return g;
+}

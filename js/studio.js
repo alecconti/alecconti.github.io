@@ -7,8 +7,8 @@ import { bakeMaterials } from './textures.js';
 import { BOARD, JOINT, SQUARE } from './geometry.js';
 
 export const MAX_BOXES = 56;
-/** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower. */
-export const ELSEWHERE = MAX_BOXES - 4;
+/** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower, two pictures. */
+export const ELSEWHERE = MAX_BOXES - 6;
 const SETTLE = 40; // frames averaged once still
 
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -157,6 +157,53 @@ const VERT_PARS = /* glsl */ `
   varying vec2 vFlat;
   varying float vPart;
 `;
+
+/* ---------- A tree that can be shaken ---------- */
+
+const SWAY = /* glsl */ `
+  uniform vec4 uShake; // how far the top has swung (x, z), how wildly the leaves flutter, and the time
+  // the basket holds the foot of the trunk; the higher, the further it goes
+  vec3 swung(vec3 p) {
+    float h = clamp((p.y - 2.9) / 14.4, 0.0, 1.1);
+    vec2 by = uShake.xy * h * h;
+    return vec3(p.x + by.x, p.y - dot(by, by) * 0.06, p.z + by.y);
+  }
+  #ifdef USE_INSTANCING
+    vec3 fluttered(vec3 v) {
+      float own = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
+      float hanging = smoothstep(4.0, 8.0, instanceMatrix[3].y); // not the ones already on the floor
+      float a = uShake.z * hanging * sin(uShake.w * (17.0 + 12.0 * own) + own * 40.0);
+      float b = uShake.z * hanging * 0.7 * sin(uShake.w * (13.0 + 9.0 * own) + own * 71.0);
+      v.yz = mat2(cos(a), sin(a), -sin(a), cos(a)) * v.yz;
+      v.xy = mat2(cos(b), sin(b), -sin(b), cos(b)) * v.xy;
+      return v;
+    }
+  #else
+    vec3 fluttered(vec3 v) { return v; }
+  #endif
+`;
+
+/** Lets a vertex shader sway with the tree. */
+function swaying(code) {
+  const { project_vertex: project, worldpos_vertex: world } = THREE.ShaderChunk;
+  return code
+    .replace('#include <common>', `#include <common>\n${SWAY}`)
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = fluttered(objectNormal);')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = fluttered(transformed);')
+    .replace('#include <project_vertex>', project.replace('mvPosition = modelViewMatrix * mvPosition;', 'mvPosition.xyz = swung(mvPosition.xyz); mvPosition = modelViewMatrix * mvPosition;'))
+    .replace('#include <worldpos_vertex>', world.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition.xyz = swung(worldPosition.xyz); worldPosition = modelMatrix * worldPosition;'));
+}
+
+/** The shadow of something that sways has to sway too. */
+export function swayingShadow(uShake) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uShake = uShake;
+    shader.vertexShader = swaying(shader.vertexShader);
+  };
+  m.customProgramCacheKey = () => 'swaying shadow';
+  return m;
+}
 
 const SURFACE = {
   cloth: {
@@ -414,6 +461,29 @@ const SURFACE = {
     color: 'vec3 wv = texture2D(tCloth, vFlat * vec2(9.0, 12.0)).rgb; diffuseColor.rgb *= mix(1.0, 0.90 + 0.16 * wv.r, uCanvas);',
     rough: '', metal: '', normal: '', ao: '', end: '',
   },
+  // long feathers, with barbs running out from the shaft (part 0), and the small
+  // ones that cover a body, laid like roof tiles from the beak back (part 1)
+  feather: {
+    pars: 'uniform sampler2D tOak, tPlaster;',
+    color: /* glsl */ `
+      if (vPart < 0.5) {
+        vec3 barb = texture2D(tOak, vec2(vFlat.y * 1.7 - abs(vFlat.x - 0.5) * 0.5, vFlat.x * 0.21)).rgb;
+        diffuseColor.rgb *= 0.5 + 1.0 * barb.g;
+      } else {
+        float row = floor(vLocal.z * 17.0);
+        vec2 tile = fract(vec2(atan(vLocal.y, vLocal.x) * 3.5014 + 0.5 * mod(row, 2.0), vLocal.z * 17.0)) - vec2(0.5, 0.0);
+        float tip = smoothstep(0.0, 0.7, tile.y + 0.5 - tile.x * tile.x * 1.7);
+        float fine = 1.0 - smoothstep(0.35, 0.9, fwidth(vLocal.z * 17.0));
+        float fluff = texture2D(tPlaster, vec2(atan(vLocal.y, vLocal.x) * 0.9, vLocal.z * 0.35)).b;
+        diffuseColor.rgb *= mix(0.97, mix(0.84, 1.03, tip), fine) * (0.74 + 0.52 * fluff);
+      }`,
+    rough: '', metal: '', normal: '', ao: '',
+    end: /* glsl */ `
+      {
+        float graze = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+        reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * diffuseColor.rgb * graze * 0.7;
+      }`,
+  },
   plain: { pars: '', color: '', rough: '', metal: '', normal: '', ao: '', end: '' },
 };
 
@@ -464,7 +534,7 @@ export function createStudio(stage, look) {
     tSheets: { value: maps.sheets },
   };
 
-  /** A physically based material made of one of the surfaces above. */
+  /** A physically based material made of one of the surfaces above. Given a uShake, it sways. */
   function material(kind, params = {}, uniforms = {}) {
     const s = SURFACE[kind];
     const m = new THREE.MeshStandardMaterial(params);
@@ -482,6 +552,7 @@ export function createStudio(stage, look) {
            vWorld = (modelMatrix * inRoom).xyz; vLocal = position; vFlat = uv;
            vGeo = normal; vZAxis = (modelMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;`,
         );
+      if (uniforms.uShake) shader.vertexShader = swaying(shader.vertexShader);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${NEARBY}\nvarying vec3 vGeo; varying vec3 vZAxis;\n${s.pars}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n gSun = windowLight(vWorld);\n${s.color}`)
@@ -507,7 +578,7 @@ export function createStudio(stage, look) {
         THREE.ShaderChunk.lights_fragment_begin.replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSun;'),
       );
     };
-    m.customProgramCacheKey = () => kind;
+    m.customProgramCacheKey = () => (uniforms.uShake ? `${kind}, swaying` : kind);
     return m;
   }
 
@@ -665,8 +736,13 @@ export function createStudio(stage, look) {
     boxData.set([-turn.x, -turn.y, -turn.z, turn.w], (MAX_BOXES * 3 + i) * 4);
     boxes.needsUpdate = true;
   }
+  /** That box is no longer there. */
+  function clearBox(i) {
+    boxData[(MAX_BOXES + i) * 4 + 3] = 0;
+    boxes.needsUpdate = true;
+  }
 
-  return { renderer, scene, camera, material, shared, resize, render, setBox, around: (...a) => shared.uAround.value.set(...a), settled: (frames = SETTLE) => still >= frames };
+  return { renderer, scene, camera, material, shared, resize, render, setBox, clearBox, around: (...a) => shared.uAround.value.set(...a), settled: (frames = SETTLE) => still >= frames };
 }
 
 /** The room as the books see it: a tall window, a far wall, the shelf below. */

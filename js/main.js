@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { LEXICON_FEED, LIBRARY, SECTIONS, SECTION_ORDER, STATIC_BOOKS, esc, liveBooks } from './books.js';
 import { BOARD, SQUARE, boardGeometry, bulge, headbandGeometry, pagesGeometry, ribbonGeometry, spineGeometry } from './geometry.js';
 import { LOOKS, chooseLook } from './looks.js';
+import { createMischief } from './mischief.js';
 import { Reader } from './reader.js';
 import { FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
 import { ELSEWHERE, createStudio } from './studio.js';
@@ -146,7 +147,7 @@ async function main() {
   y += 0.72;
   plates.push(y);
   const tower = { group: new THREE.Group(), top: y, plates };
-  const room = buildRoom(studio, look, tower, stage.clientWidth / stage.clientHeight < 0.9);
+  const room = buildRoom(studio, look, tower, { narrow: stage.clientWidth / stage.clientHeight < 0.9, calm: reduceMotion });
 
   /* Books, lying on their backs with the spines facing out */
   const FLAT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(vec(0, 0, -1), vec(-1, 0, 0), vec(0, 1, 0)));
@@ -235,7 +236,7 @@ async function main() {
     studio.around(standing ? 0 : 3, TOWER_Z + (standing ? 0 : 2), standing ? 4.6 : 22, tower.top + 5);
   }
   towerBoxes(true);
-  // what a falling shelf can't move; the round basket is given the square that fits inside it
+  // the round basket is given the square that fits inside it
   const basket = { at: vec(FICUS.x, 1.6, FICUS.z), turn: still, half: vec(1.08, 1.6, 1.08) };
   studio.setBox(ELSEWHERE + 1, basket.at, basket.turn, basket.half, new THREE.Color('#c79c64'));
   studio.setBox(ELSEWHERE, room.briefcase.at, room.briefcase.turn, room.briefcase.half, new THREE.Color('#6f3d1f'));
@@ -248,17 +249,16 @@ async function main() {
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const portrait = () => camera.aspect < 0.9;
   const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * camera.aspect));
-  let standing = true;
   const home = () => Math.min(56, fit(portrait() ? 14 : 29, 23.4));
   const farthest = () => Math.min(56, home() * 1.12);
 
   const VIEWS = {
-    room: () => {
-      if (!standing) return portrait() ? { x: 2, y: 7.2, z: 6, az: 0, el: 0.27, d: farthest() } : { x: 2, y: 6.8, z: 5, az: 0, el: 0.26, d: home() * 1.05 };
+    room: (standing = mischief.standing) => {
+      if (!standing) return portrait() ? { x: 2, y: 7.2, z: 6, az: 0, el: 0.27, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
       return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 9.8 : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
     },
     shelf: () => {
-      if (!standing) return VIEWS.room();
+      if (!mischief.standing) return VIEWS.room();
       const ownFloor = Math.min(...states.filter((s) => s.own).map((s) => s.shelf.at.y)) - 0.5;
       const h = tower.top + 0.3 - ownFloor;
       return { x: portrait() ? 0.25 : 0.4, y: ownFloor + h / 2, z: TOWER_Z + 0.8, az: 0.2, el: 0.13, d: fit(3.6, h * 1.14) };
@@ -277,7 +277,7 @@ async function main() {
     Object.assign(goal, to);
     limit();
   }
-  const show = (name, slowly) => go(VIEWS[name](), slowly);
+  const show = (name, slowly, standing) => go(VIEWS[name](standing), slowly);
 
   function aim() {
     const az = cam.az + lean.x;
@@ -370,7 +370,7 @@ async function main() {
   }
 
   function open(s) {
-    if (current || falling) return;
+    if (current || mischief.busy) return;
     current = s;
     wanted = 1;
     inviting = false;
@@ -420,115 +420,19 @@ async function main() {
     }
   }
 
-  /* ---------- The Easter egg: poke the cactus ---------- */
-  let falling = null;
-  let tidying = null;
-  let pokes = 0;
-  let pokedAt = 0;
-  let sway = null;
-  const cactus = room.cactus;
-  const potHome = cactus.position.clone();
-  const swayed = [...states.map((s) => ({ object: s.group, rest: s.shelf })), { object: cactus, rest: { at: potHome, turn: still } }, { object: tower.group, rest: { at: vec(), turn: still } }];
-
-  function poke() {
-    if (!standing || falling || current) return;
-    pokes = performance.now() - pokedAt < 6000 ? pokes + 1 : 1;
-    pokedAt = performance.now();
-    if (pokes < 3) {
-      sway = { start: performance.now(), size: pokes === 1 ? 0.012 : 0.034 };
-      tell(pokes === 1 ? 'It wobbles.' : 'Careful. It really is top-heavy.');
-    } else knock();
-  }
-
-  async function knock() {
-    if (!standing || falling || current) return;
-    pokes = 0;
-    inviting = false;
-    setSway(0);
-    sway = null;
-    falling = { step: () => true };
-    setHover(null);
-    const pieces = states.map((s) => ({ object: s.group, half: vec(s.W / 2, s.H / 2, s.T / 2), mass: 0.25 + s.W * s.H * s.T * 0.5 }));
-    pieces.push({ object: cactus, half: vec(0.72, 1.1, 0.72), mass: 1.4, lift: 1.1 });
-    try {
-      const { topple } = await import('./topple.js');
-      const run = await topple(pieces, tower, [room.briefcase, { ...basket, half: vec(1.6, 1.6, 1.6) }], portrait() ? 1.24 : 0.7);
-      standing = false;
-      towerBoxes(false);
-      show('room', true); // step back from it
-      if (reduceMotion) while (run.step(100)); // straight to how it ends up
-      falling = run;
-      document.body.classList.add('toppled');
-    } catch {
-      falling = null; // the engine didn't arrive; leave the shelf standing
-    }
-  }
-
-  function landed() {
-    falling = null;
-    for (const s of states) {
-      s.rest.at.copy(s.group.position);
-      s.rest.turn.copy(s.group.quaternion);
-      s.out.set(0, 1, 0);
-    }
-    tell('Well. The books still open.');
-  }
-
-  function tidy() {
-    if (standing || falling || tidying || current) return;
-    tidying = {
-      start: performance.now(),
-      items: swayed.map(({ object, rest }, i) => ({ object, to: rest, from: { at: object.position.clone(), turn: object.quaternion.clone() }, wait: object === tower.group ? 0 : object === cactus ? 1500 : 520 + (i % states.length) * 32 })),
-    };
-    document.body.classList.remove('toppled');
-    standing = true;
-    show('room', true);
-    standing = false;
-  }
-
-  function tidyStep(now) {
-    let done = true;
-    for (const it of tidying.items) {
-      const k = smooth(span(now - tidying.start, it.wait, it.wait + (reduceMotion ? 1 : 900)));
-      if (k < 1) done = false;
-      it.object.position.lerpVectors(it.from.at, it.to.at, k);
-      if (it.object !== tower.group) {
-        it.object.position.z += Math.sin(k * Math.PI) * 2.6;
-        it.object.position.y += Math.sin(k * Math.PI) * 1.2;
-      }
-      it.object.quaternion.copy(it.from.turn).slerp(it.to.turn, k);
-    }
-    states.forEach(boxFor);
-    changed = reshade = true;
-    if (!done) return;
-    tidying = null;
-    standing = true;
-    towerBoxes(true);
-    for (const s of states) {
-      s.rest.at.copy(s.shelf.at);
-      s.rest.turn.copy(s.shelf.turn);
-      s.out.set(0, 0, 1);
-      place(s);
-    }
-  }
-
-  const tilt = new THREE.Quaternion();
-  const axis = vec(0.15, 0, -1).normalize();
-  function setSway(angle) {
-    tilt.setFromAxisAngle(axis, angle);
-    for (const { object, rest } of swayed) {
-      object.position.copy(rest.at).applyQuaternion(tilt);
-      object.quaternion.copy(tilt).multiply(rest.turn);
-    }
-    changed = reshade = true;
-  }
-
+  /* ---------- Things that can be knocked over ---------- */
+  const mischief = createMischief({
+    studio, room, tower, states, place, boxFor, towerBoxes, show, tell, portrait,
+    basket: { ...basket, half: vec(1.6, 1.6, 1.6) },
+    calm: reduceMotion,
+    inHand: () => current,
+  });
   let typed = '';
   addEventListener('keydown', (e) => {
     typed = (typed + e.key.toLowerCase()).slice(-6);
-    if (typed === 'timber') knock();
+    if (typed === 'timber') mischief.timber();
   });
-  $('#tidy').addEventListener('click', tidy);
+  $('#tidy').addEventListener('click', mischief.tidy);
 
   /* ---------- Pointer: drag to move, scroll or pinch to zoom, click to open ---------- */
   const ray = new THREE.Raycaster();
@@ -539,12 +443,14 @@ async function main() {
     camera.clearViewOffset();
     ray.setFromCamera(ndc, camera);
   }
+  const touchable = [...proxies, ...room.touchable];
+  /** What is under the pointer: a book, or one of the other things, and which side of its middle. */
   function pick(e) {
     cast(e.clientX, e.clientY);
-    const state = ray.intersectObjects(proxies, false)[0]?.object.userData.state;
-    if (state) return { state };
-    for (const hit of ray.intersectObjects(room.touchable, true)) if (hit.object.userData.thing) return { thing: hit.object.userData.thing };
-    return {};
+    const [hit] = ray.intersectObjects(touchable, false);
+    if (!hit) return {};
+    const { state, thing } = hit.object.userData;
+    return { state, thing, side: hit.object.worldToLocal(hit.point).x < 0 ? 1 : -1 };
   }
 
   const SAY = {
@@ -564,8 +470,8 @@ async function main() {
     caption.classList.remove('shown');
     document.body.classList.remove('captioned');
   }
-  function tell(text) {
-    caption2(text);
+  function tell(...words) {
+    caption2(...words);
     clearTimeout(telling);
     telling = setTimeout(() => {
       telling = 0;
@@ -680,12 +586,11 @@ async function main() {
       return;
     }
     if (e.button === 2) return;
-    const { state, thing } = pick(e);
+    const { state, thing, side } = pick(e);
     if (state?.own) open(state);
-    else if (state) show('shelf');
-    else if (thing === 'cactus') poke();
-    else if (thing === 'tower') show('shelf');
-    else if (thing) {
+    else if (state || thing === 'tower') show('shelf');
+    else if (thing && mischief.touch(thing, side)) {
+      if (e.pointerType !== 'mouse') tell(...SAY[thing]); // nothing hovers on a touch screen
       const t = room.things.find((it) => it.name === thing);
       go({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: thing === 'briefcase' ? 0.12 : 0, d: fit(t.w * 1.35, t.h * 1.35) });
     }
@@ -759,24 +664,13 @@ async function main() {
     const dt = Math.min(50, now - before);
     before = now;
 
-    if (hoverEvent && !drag && !falling && !tidying) {
+    if (hoverEvent && !drag && !mischief.busy) {
       const { state, thing } = pick(hoverEvent);
       setHover(state ?? null, thing === 'tower' ? null : thing);
       hoverEvent = null;
     }
     advance(dt);
-    if (falling) {
-      const running = falling.step(dt);
-      states.forEach(boxFor);
-      changed = reshade = true;
-      if (!running) landed();
-    }
-    if (tidying) tidyStep(now);
-    if (sway) {
-      const t = (now - sway.start) / 1000;
-      if (t > 1.9) sway = null;
-      setSway(sway ? sway.size * Math.sin(t * 9) * Math.exp(-t * 2.4) : 0);
-    }
+    if (mischief.step(now, dt)) changed = reshade = true;
 
     if (!current) {
       if (now - settling > 4500) settling = 0;
@@ -796,7 +690,7 @@ async function main() {
     invite(now);
     for (const s of states) {
       const to = Math.max(s === hovered ? 1 : 0, nudge(s, now));
-      if (s === current || s.lift === to || falling || tidying || sway) continue;
+      if (s === current || s.lift === to || mischief.busy) continue;
       s.lift = chase(s.lift, to, 1 - Math.exp(-dt / (s === hovered ? 85 : 170)), 0.002);
       place(s);
       changed = reshade = true;

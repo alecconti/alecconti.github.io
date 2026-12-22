@@ -265,6 +265,10 @@ export function buildBriefcase({ put, material, instanced, slot }) {
   put(cord(arch.map(([x, y]) => new THREE.Vector3(x, y, 0)), (t) => 0.062 + 0.055 * smooth(0.12, 0.36, Math.min(t, 1 - t) * 1.6), 60), dark, 0, 0, 0, grip);
   grip.rotation.x = 0.62; // gravity takes it forward
   g.add(grip);
+  const perch = new THREE.Object3D(); // the top of its arch
+  perch.position.set(0.1, 0.69, 0);
+  grip.add(perch);
+  whole.userData.perch = perch;
 
   // only the far top corner touches the wall, the way a case gets put down
   whole.rotation.set(-CASE.lean, CASE.turn, 0, 'YXZ');
