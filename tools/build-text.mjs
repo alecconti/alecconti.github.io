@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { STATIC_BOOKS, SECTIONS, LEXICON_FEED, esc } from '../js/books.js';
 
-const SITE = 'https://alecconti.github.io';
+const SITE = 'https://alecconti.vercel.app';
 const SUMMARY = 'J. Alec Conti is a Quantitative Analyst at PNC in Pittsburgh who builds AI agents and statistical models. B.S. in Computer Science, Penn State, 2025.';
 const out = (name, text) => writeFileSync(new URL(`../${name}`, import.meta.url), text);
 
@@ -63,6 +63,10 @@ out('read.html', `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // the old address forwards here, keeping whichever page or book the link was for
+    if (location.hostname === 'alecconti.github.io') location.replace('https://alecconti.vercel.app' + location.pathname + location.search + location.hash);
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>J. Alec Conti · Plain text</title>
   <meta name="description" content="${esc(SUMMARY)}">

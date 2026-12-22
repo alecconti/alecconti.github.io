@@ -24,11 +24,14 @@ const caption = $('#caption');
 
 /* ---------- Data ---------- */
 
+// Lexicon only answers pages it knows, so the live site asks through its own address (see vercel.json)
+const FEED = ['localhost', '127.0.0.1', 'alecconti.github.io'].includes(location.hostname) ? LEXICON_FEED : '/shelf.json';
+
 async function loadFeed() {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 3000); // the room doesn't wait longer than that
   try {
-    const res = await fetch(LEXICON_FEED, { signal: ctrl.signal });
+    const res = await fetch(FEED, { signal: ctrl.signal });
     if (!res.ok) throw new Error(String(res.status));
     return await res.json();
   } catch {

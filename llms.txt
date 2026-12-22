@@ -2,11 +2,11 @@
 
 > J. Alec Conti is a Quantitative Analyst at PNC in Pittsburgh who builds AI agents and statistical models. B.S. in Computer Science, Penn State, 2025.
 
-This is the text of https://alecconti.github.io, a personal site drawn as Alec's room, with a bookshelf to read from. Each section below is one book. The same text as a web page: https://alecconti.github.io/read.html
+This is the text of https://alecconti.vercel.app, a personal site drawn as Alec's room, with a bookshelf to read from. Each section below is one book. The same text as a web page: https://alecconti.vercel.app/read.html
 
 ## J. Alec Conti: A reader’s catalogue
 
-https://alecconti.github.io/#about
+https://alecconti.vercel.app/#about
 
 ### Hello.
 
@@ -57,7 +57,7 @@ PySpark, Azure, Docker
 
 ## Agents: What I’ve handed over, and what I haven’t
 
-https://alecconti.github.io/#agents
+https://alecconti.vercel.app/#agents
 
 ### Agents
 
@@ -115,7 +115,7 @@ TypeScript, Gemini, Next.js
 
 ## PNC: Quantitative Analyst, since 2025
 
-https://alecconti.github.io/#pnc
+https://alecconti.vercel.app/#pnc
 
 ### Quantitative Analyst
 
@@ -149,7 +149,7 @@ Maximum likelihood, Shifted beta-geometric, Beta discrete Weibull, Likelihood-ra
 
 ## Avanade: Data Analytics Intern, 2024
 
-https://alecconti.github.io/#avanade
+https://alecconti.vercel.app/#avanade
 
 ### Data Analytics Intern
 
@@ -168,7 +168,7 @@ Prompt design, Few-shot evaluation, LLM classification, Agile
 
 ## Federated Hermes: Data Engineering Intern, 2023
 
-https://alecconti.github.io/#federated
+https://alecconti.vercel.app/#federated
 
 ### Data Engineering Intern
 
@@ -187,7 +187,7 @@ Python, SQL, Azure Databricks, NewsAPI
 
 ## AirPod Mouse: Head motion as agentic input
 
-https://alecconti.github.io/#airpod-mouse
+https://alecconti.vercel.app/#airpod-mouse
 
 ### AirPod Mouse
 
@@ -228,7 +228,7 @@ Python, Swift, Claude Code hooks, Claude API, Bayesian inference, JavaScript
 
 ## Projects: Things I built
 
-https://alecconti.github.io/#projects
+https://alecconti.vercel.app/#projects
 
 ### Projects
 

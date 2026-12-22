@@ -4,6 +4,8 @@ My room, in the browser. The red tower holds the site: work, agents and projects
 
 Run it with `python3 -m http.server 8000` and open http://localhost:8000. There is no build step.
 
+It lives at https://alecconti.vercel.app. Vercel publishes `main` on every push and gives each other branch its own preview link. GitHub Pages publishes `main` too, only so that old links to alecconti.github.io keep working: a line at the top of `index.html` and `read.html` forwards them, to the same page and book.
+
 ## Moving around
 
 Drag to move, scroll or pinch to zoom, shift-drag to look round, arrow keys to walk, Esc to step back. Click a book to open it, or anything on the wall to go and see it.
@@ -44,7 +46,8 @@ Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books c
 | `js/mischief.js` | What happens when you poke things, and tidying up afterwards |
 | `js/physics.js` | How things fall. Loaded on the first poke |
 | `js/ficus.js`, `js/bird.js` | The tree, its leaves, and who lives in it |
-| `js/visits.js` | Google Analytics, only on the live site |
+| `js/visits.js` | Vercel and Google Analytics, only on the live site |
+| `vercel.json` | Passes the Lexicon feed through the site's own address |
 | `js/vendor/` | Three.js r170 and cannon-es 0.20, kept here so the site doesn't depend on a CDN |
 
 Without WebGL, the shelf becomes a row of flat spines that open the same way.

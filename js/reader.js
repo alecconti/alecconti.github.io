@@ -303,5 +303,5 @@ function titlePage(book) {
       ${book.subtitle ? `<p class="subtitle">${esc(book.subtitle)}</p>` : ''}
       ${book.title === 'J. Alec Conti' ? '' : `<p class="by">${esc(book.byline || 'J. Alec Conti')}</p>`}
     </div>
-    <p class="press">${book.byline ? 'Notes by J. Alec Conti' : 'alecconti.github.io'}</p>`;
+    <p class="press">${book.byline ? 'Notes by J. Alec Conti' : 'alecconti.vercel.app'}</p>`;
 }
