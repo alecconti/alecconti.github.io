@@ -326,12 +326,15 @@ export const LIBRARY = [
   [
     home('Superforecasting', 'Tetlock & Gardner', '#e8e2d2', '#b3642a', 0.27, 2.12, 1.42, true),
     home('A Briefer History of Time', 'Stephen Hawking', '#17181c', '#eceae4', 0.2, 2.42, 1.6, true),
+    home('Tuesdays with Morrie', 'Mitch Albom', '#c9883b', '#2c1a10', 0.18, 1.92, 1.3),
     home('Cicero', 'Anthony Everitt', '#2b1f2e', '#d9b98a', 0.33, 2.1, 1.4),
     home('Ego Is the Enemy', 'Ryan Holiday', '#1f3f63', '#f1efe8', 0.25, 2.0, 1.36, true),
+    home('A Calendar of Wisdom', 'Leo Tolstoy', '#4f9c9a', '#1f2a2c', 0.36, 2.25, 1.42),
   ],
   [
-    home('A Calendar of Wisdom', 'Leo Tolstoy', '#4f9c9a', '#1f2a2c', 0.36, 2.25, 1.42),
+    home('Anna Karenina', 'Leo Tolstoy', '#5d3a5e', '#efe2c8', 0.44, 2.14, 1.42),
     home('Shakespeare: The Invention of the Human', 'Harold Bloom', '#b9ad99', '#5a231c', 0.46, 2.28, 1.52),
+    home('Infinite Jest', 'David Foster Wallace', '#6fa9d2', '#15233a', 0.56, 2.32, 1.54, true),
     home('The Laws of Human Nature', 'Robert Greene', '#b5171c', '#f3ece0', 0.6, 2.36, 1.6),
     home('Napoleon: A Life', 'Andrew Roberts', '#1c1517', '#e6d3b0', 0.56, 2.2, 1.46),
   ],

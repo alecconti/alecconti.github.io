@@ -122,8 +122,8 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     // One good shove at the top: it swings over the corner of its foot and comes down
     // across the rug, on its side. (A little less or more, and it lands on its face.)
     // On a tall screen it falls toward you, where there is room.
-    const [way, speed] = portrait() ? [1.24, 1.62] : [0.72, 1.75];
-    const spin = P(speed * Math.sin(way), 0.1, -speed * Math.cos(way));
+    const [way, speed, twist] = portrait() ? [1.24, 1.62, 0.1] : [0.73, 1.99, -0.15];
+    const spin = P(speed * Math.sin(way), twist, -speed * Math.cos(way));
     const foot = P(1.76 * Math.cos(way), 0, TOWER_Z + 0.1 + 1.76 * Math.sin(way));
     release(parts, (at) => {
       const v = P().crossVectors(spin, P().copy(at).sub(foot));
