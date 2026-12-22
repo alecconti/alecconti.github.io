@@ -43,6 +43,7 @@ export class Reader {
   open(book, rect, single) {
     this.book = book;
     this.single = single;
+    this.from = document.activeElement;
     this.root.hidden = false;
     this.place(rect);
     this.pages = this.paginate(book);
@@ -68,6 +69,7 @@ export class Reader {
   close() {
     this.root.classList.remove('shown');
     this.root.hidden = true;
+    if (this.from?.matches('.list-spine')) this.from.focus({ preventScroll: true }); // back to the list, for a keyboard
   }
 
   place(rect) {
@@ -92,22 +94,32 @@ export class Reader {
     pages.push({ cls: 'title', html: titlePage(book) });
 
     const body = this.measure.querySelector('.body');
-    let current = [];
+    body.innerHTML = '';
+    const over = () => body.scrollHeight > body.clientHeight + 1;
+    const used = () => (body.lastElementChild.getBoundingClientRect().bottom - body.getBoundingClientRect().top) / body.clientHeight;
     const flush = () => {
-      if (current.length) pages.push({ cls: 'text', html: current.join('') });
-      current = [];
+      if (body.childElementCount) pages.push({ cls: 'text', html: body.innerHTML });
       body.innerHTML = '';
     };
-    body.innerHTML = '';
     for (const block of book.blocks()) {
-      if (block.breakBefore && current.length) flush();
-      body.insertAdjacentHTML('beforeend', block.html);
-      if (body.scrollHeight > body.clientHeight + 1 && current.length) {
-        body.lastElementChild?.remove();
+      // chapters start a page, except on a phone when the one before is hardly begun
+      if (block.breakBefore && body.childElementCount && !(this.single && used() < 0.42)) flush();
+      const holder = document.createElement('template');
+      holder.innerHTML = block.html;
+      const together = [...holder.content.children];
+      body.append(...together);
+      if (!over()) continue;
+      // it goes on the next page, with any heading that would be left without its text
+      while (together[0].previousElementSibling?.matches('h2, h3, h2 + .meta')) together.unshift(together[0].previousElementSibling);
+      together.forEach((el) => el.remove());
+      flush();
+      body.append(...together);
+      while (over()) {
+        const rest = split(body.lastElementChild, over); // longer than a page by itself
+        if (!rest) break;
         flush();
-        body.insertAdjacentHTML('beforeend', block.html);
+        body.append(rest);
       }
-      current.push(block.html);
     }
     flush();
     pages.push({ cls: 'end', html: `<div class="fin"><span>❧</span><p>Fin.</p></div>` });
@@ -236,6 +248,42 @@ export class Reader {
   prev() {
     return this.flip(-1);
   }
+}
+
+/** Cuts an element after the last word that fits on the page, and returns the rest of it. */
+function split(el, over) {
+  const texts = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  const ends = texts.flatMap((node) => [...node.data.matchAll(/\s+/g)].map((m) => [node, m.index]));
+  const part = (from, to) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    if (from) range.setStart(...from);
+    if (to) range.setEnd(...to);
+    const copy = el.cloneNode();
+    copy.append(range.cloneContents());
+    return copy;
+  };
+  const shown = el.cloneNode(true);
+  el.replaceWith(shown);
+  let [low, high] = [0, ends.length];
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    shown.replaceChildren(...part(null, ends[mid]).childNodes);
+    if (over()) high = mid;
+    else low = mid + 1;
+  }
+  if (!low) {
+    shown.replaceWith(el);
+    return null;
+  }
+  const cut = ends[low - 1];
+  shown.replaceChildren(...part(null, cut).childNodes);
+  shown.classList.add('to-be-continued');
+  const rest = part(cut, null);
+  rest.classList.add('continued');
+  return rest;
 }
 
 function specPage(book) {

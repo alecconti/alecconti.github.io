@@ -21,6 +21,7 @@ const LAST_WORDS = { dali: 'It was disintegrating anyway.', italy: 'Arrivederci.
 export function createMischief({ studio, room, tower, states, basket, calm, portrait, inHand, place, boxFor, towerBoxes, show, tell }) {
   const { cactus, ficus, bird, pictures, briefcase } = room;
   const heart = P(FICUS.x, 13.2, FICUS.z); // where the bird sleeps
+  let clock = 0; // ms since the visitor arrived
   let standing = true; // the shelf
   let engine = null; // on its way since the first poke
   let world = null;
@@ -82,9 +83,8 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
   const pokes = {};
   /** How many times this has been poked lately, counting now. */
   function count(name) {
-    const now = performance.now();
     const p = pokes[name];
-    pokes[name] = { n: p && now - p.at < FORGOTTEN ? p.n + 1 : 1, at: now };
+    pokes[name] = { n: p && clock - p.at < FORGOTTEN ? p.n + 1 : 1, at: clock };
     return pokes[name].n;
   }
 
@@ -107,7 +107,7 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
       timber();
       return;
     }
-    sway = { start: performance.now(), size: n === 1 ? 0.012 : 0.034 };
+    sway = { start: clock, size: n === 1 ? 0.012 : 0.034 };
     tell(n === 1 ? 'It wobbles.' : 'Careful. It really is top-heavy.');
   }
 
@@ -119,10 +119,11 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     thud = !calm;
     towerBoxes(false);
     show('room', true); // step back from it
-    // One good shove at the top: it swings about the edge of its foot and comes down
-    // across the rug. On a tall screen it falls toward you, where there is room.
-    const way = portrait() ? 1.24 : 0.7;
-    const spin = P(1.62 * Math.sin(way), 0.1, -1.62 * Math.cos(way));
+    // One good shove at the top: it swings over the corner of its foot and comes down
+    // across the rug, on its side. (A little less or more, and it lands on its face.)
+    // On a tall screen it falls toward you, where there is room.
+    const [way, speed] = portrait() ? [1.24, 1.62] : [0.72, 1.75];
+    const spin = P(speed * Math.sin(way), 0.1, -speed * Math.cos(way));
     const foot = P(1.76 * Math.cos(way), 0, TOWER_Z + 0.1 + 1.76 * Math.sin(way));
     release(parts, (at) => {
       const v = P().crossVectors(spin, P().copy(at).sub(foot));
@@ -244,14 +245,14 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     if (calm) ficus.step(10);
     if (bird.perch) goHome();
     for (const name of Object.keys(pokes)) pokes[name] = null;
-    tidying = { start: performance.now(), items };
+    tidying = { start: clock, items };
     document.body.classList.remove('messy');
   }
 
-  function tidyStep(now) {
+  function tidyStep() {
     let done = true;
     for (const { it, wait, from } of tidying.items) {
-      const k = smooth(THREE.MathUtils.clamp((now - tidying.start - (calm ? 0 : wait)) / (calm ? 1 : 900), 0, 1));
+      const k = smooth(THREE.MathUtils.clamp((clock - tidying.start - (calm ? 0 : wait)) / (calm ? 1 : 900), 0, 1));
       if (k < 1) done = false;
       it.object.position.lerpVectors(from.at, it.home.at, k);
       it.object.quaternion.copy(from.turn).slerp(it.home.turn, k);
@@ -299,7 +300,8 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     },
 
     /** Moves everything on by dt milliseconds; true if anything did move. */
-    step(now, dt) {
+    step(dt) {
+      clock += dt;
       let moved = false;
       if (falling) {
         moved = true;
@@ -311,11 +313,11 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
       }
       if (tidying) {
         moved = true;
-        tidyStep(now);
+        tidyStep();
       }
       if (sway) {
         moved = true;
-        const t = (now - sway.start) / 1000;
+        const t = (clock - sway.start) / 1000;
         if (t > 1.9) sway = null;
         setSway(sway ? sway.size * Math.sin(t * 9) * Math.exp(-t * 2.4) : 0);
       }

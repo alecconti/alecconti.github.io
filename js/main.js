@@ -98,22 +98,52 @@ async function main() {
   const reader = new Reader($('#reader'), { onClose: () => closeBook() });
   let openBook = () => {};
   buildList(books, (id) => openBook(id));
+  const fromHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (byId.has(id)) openBook(id);
+  };
+  addEventListener('hashchange', fromHash);
+  const remember = (book) => {
+    document.body.classList.toggle('reading', !!book);
+    history.replaceState(null, '', book ? `#${book.id}` : location.pathname + location.search);
+    if (book) opened(book.title);
+  };
+  const readingKeys = (e) => {
+    if (e.key === 'Escape') closeBook();
+    else if (reader.isOpen && e.key === 'ArrowRight') reader.next();
+    else if (reader.isOpen && e.key === 'ArrowLeft') reader.prev();
+  };
 
-  if (!webglAvailable()) {
-    document.body.classList.add('no-webgl');
-    openBook = (id) => {
-      const vw = innerWidth;
-      const vh = innerHeight;
-      const single = vw < 760;
-      const h = Math.min(vh * 0.78, single ? vw * 1.4 : vw * 0.62);
-      const w = single ? h / 1.42 : (h / 1.42) * 2;
-      reader.open(byId.get(id), { left: (vw - w) / 2, top: (vh - h) / 2 - 20, width: w, height: h }, single);
+  let studio = null;
+  try {
+    studio = webglAvailable() && createStudio(stage, look);
+  } catch (err) {
+    console.warn(err);
+  }
+  if (!studio) {
+    // no room, then: the books stand in a row, and open on the page
+    document.body.classList.add('no-webgl', 'ready');
+    const lay = () => {
+      const [vw, vh] = [innerWidth, innerHeight];
+      const one = vw < 760;
+      const h = Math.min(vh * 0.78, one ? vw * 1.32 : vw * 0.62);
+      const w = (h / 1.42) * (one ? 1 : 2);
+      return [{ left: (vw - w) / 2, top: (vh - h) / 2, width: w, height: h }, one];
     };
-    closeBook = () => reader.close();
+    openBook = (id) => {
+      if (reader.isOpen) return;
+      reader.open(byId.get(id), ...lay());
+      remember(byId.get(id));
+    };
+    closeBook = () => {
+      reader.close();
+      remember(null);
+    };
+    addEventListener('resize', () => reader.relayout(...lay()));
+    addEventListener('keydown', (e) => reader.isOpen && readingKeys(e));
+    fromHash();
     return;
   }
-
-  const studio = createStudio(stage, look);
   const { scene, camera, material } = studio;
   const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   let changed = true; // the view or an object moved
@@ -254,7 +284,7 @@ async function main() {
 
   const VIEWS = {
     room: (standing = mischief.standing) => {
-      if (!standing) return portrait() ? { x: 2, y: 7.2, z: 6, az: 0, el: 0.27, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
+      if (!standing) return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
       return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 9.8 : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
     },
     shelf: () => {
@@ -378,17 +408,14 @@ async function main() {
     Object.assign(goal, cam); // stand still while reading
     lean.x = lean.y = 0;
     for (const mesh of s.meshes) mesh.layers.enable(1);
-    document.body.classList.add('reading');
-    history.replaceState(null, '', `#${s.book.id}`);
-    opened(s.book.title);
+    remember(s.book);
   }
 
   function close() {
     if (!current) return;
     wanted = 0;
     if (reader.isOpen) reader.close();
-    document.body.classList.remove('reading');
-    history.replaceState(null, '', location.pathname + location.search);
+    remember(null);
   }
 
   closeBook = close;
@@ -614,12 +641,7 @@ async function main() {
   });
 
   addEventListener('keydown', (e) => {
-    if (current) {
-      if (e.key === 'Escape') close();
-      else if (reader.isOpen && e.key === 'ArrowRight') reader.next();
-      else if (reader.isOpen && e.key === 'ArrowLeft') reader.prev();
-      return;
-    }
+    if (current) return void readingKeys(e);
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const step = 0.16 * view.h;
     const moves = { ArrowRight: [-step, 0], ArrowLeft: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
@@ -670,14 +692,15 @@ async function main() {
       hoverEvent = null;
     }
     advance(dt);
-    if (mischief.step(now, dt)) changed = reshade = true;
+    if (mischief.step(dt)) changed = reshade = true;
 
     if (!current) {
       if (now - settling > 4500) settling = 0;
       const k = 1 - Math.exp(-dt / (reduceMotion ? 1 : drag ? 45 : settling ? 900 : 210));
+      const near = cam.d * 0.00012; // a fifth of a pixel
       for (const key of ['x', 'y', 'z', 'az', 'el', 'd']) {
         if (cam[key] === goal[key]) continue;
-        cam[key] = chase(cam[key], goal[key], k, key === 'az' || key === 'el' ? 0.0003 : 0.002);
+        cam[key] = chase(cam[key], goal[key], k, key === 'az' || key === 'el' ? 0.0003 : near);
         changed = true;
       }
       if (lean.x !== lean.tx || lean.y !== lean.ty) {
@@ -723,11 +746,6 @@ async function main() {
     document.body.classList.add('ready');
   });
 
-  const fromHash = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (id && byId.has(id) && !current) openBook(id);
-  };
-  addEventListener('hashchange', fromHash);
   setTimeout(fromHash, 400);
 }
 

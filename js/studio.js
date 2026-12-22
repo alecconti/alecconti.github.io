@@ -497,7 +497,6 @@ export function createStudio(stage, look) {
   renderer.toneMappingExposure = look.exposure;
   stage.prepend(renderer.domElement);
 
-  const maps = bakeMaterials(renderer);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.4, 140);
 
@@ -514,7 +513,6 @@ export function createStudio(stage, look) {
   sun.position.copy(sun.target.position).addScaledVector(sunDir, DEPTH / 2);
   scene.add(sun, sun.target);
 
-  scene.environment = bakeRoom(renderer, look, sunDir);
   scene.environmentIntensity = look.env.intensity;
 
   const boxData = new Float32Array(MAX_BOXES * 4 * 4);
@@ -528,11 +526,23 @@ export function createStudio(stage, look) {
     uWindow: { value: look.window },
     uRoom: { value: new THREE.Vector3() },
     uHeart: { value: new THREE.Vector3() },
-    tCloth: { value: maps.cloth },
-    tOak: { value: maps.oak },
-    tPlaster: { value: maps.plaster },
-    tSheets: { value: maps.sheets },
+    tCloth: { value: null },
+    tOak: { value: null },
+    tPlaster: { value: null },
+    tSheets: { value: null },
   };
+
+  /* The weave, the grain and the window's glow are drawn once, on the graphics
+     card. It may drop them while the page is in the background. */
+  function bake() {
+    const maps = bakeMaterials(renderer);
+    shared.tCloth.value = maps.cloth;
+    shared.tOak.value = maps.oak;
+    shared.tPlaster.value = maps.plaster;
+    shared.tSheets.value = maps.sheets;
+    scene.environment = bakeRoom(renderer, look, sunDir);
+  }
+  bake();
 
   /** A physically based material made of one of the surfaces above. Given a uShake, it sways. */
   function material(kind, params = {}, uniforms = {}) {
@@ -644,7 +654,13 @@ export function createStudio(stage, look) {
     renderer.render(quadScene, quadCam);
   };
 
-  let ratio = Math.min(devicePixelRatio || 1, 2);
+  /* Pixels drawn per point on the screen: as many as it has, or as many as this
+     machine can keep up with, which is fewer while things move. */
+  const sharpest = Math.min(devicePixelRatio || 1, 2);
+  const coarsest = Math.min(sharpest, 0.65);
+  let ratio = sharpest;
+  let moving = sharpest;
+  let resting = sharpest;
   let size = [4, 4];
   function resize(w, h) {
     size = [w, h];
@@ -656,10 +672,43 @@ export function createStudio(stage, look) {
     defocus.uniforms.uAspect.value = w / h;
     still = 0;
   }
+  function draw(at) {
+    if (Math.abs(at - ratio) < 0.01) return;
+    ratio = at;
+    resize(...size);
+  }
 
   let still = 0;
-  let slow = 0;
+  let rested = false;
+  let wasMoving = false;
   let last = 0;
+  let pace = 16;
+  let slow = 0;
+  /** Finds out how much this machine can draw, from how long it has been taking. */
+  function keepUp(now, moved) {
+    if (moved !== wasMoving) last = slow = 0;
+    wasMoving = moved;
+    const ms = last && Math.min(1000, now - last);
+    last = now;
+    if (moved) {
+      if (!ms) return;
+      pace += (ms - pace) * 0.15;
+      slow = ms > 26 ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
+      if (slow < 14 || moving === coarsest) return;
+      moving = Math.max(coarsest, moving * Math.min(0.85, Math.sqrt(22 / pace)));
+      draw(moving);
+    } else if (!rested) {
+      if (still < 4) return;
+      rested = true;
+      draw(resting);
+    } else {
+      slow = ms > 240 ? slow + 1 : 0;
+      if (slow < 2 || resting <= moving) return;
+      resting = Math.max(moving, resting * Math.sqrt(140 / ms));
+      draw(resting);
+    }
+    last = slow = 0;
+  }
   const jitter = (i, b) => {
     let f = 1;
     let r = 0;
@@ -673,22 +722,16 @@ export function createStudio(stage, look) {
    * frame.reshade redraws the shadows, needed only when an object has moved.
    */
   function render(now, moved, frame) {
-    if (moved) still = 0;
+    if (moved) {
+      still = 0;
+      rested = false;
+      draw(moving);
+    }
     if (still >= SETTLE) {
       last = 0;
       return false;
     }
-    // If motion can't keep up, draw fewer pixels.
-    if (moved && last) {
-      const ms = now - last;
-      slow = ms > 26 && ms < 400 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 14 && ratio > 0.8) {
-        ratio = Math.max(0.8, ratio * 0.8);
-        slow = 0;
-        resize(...size);
-      }
-    }
-    last = moved ? now : 0;
+    keepUp(now, moved);
 
     shared.uFrame.value = (shared.uFrame.value + 1) % 64;
     camera.setViewOffset(frameRT.width, frameRT.height, jitter(still + 1, 2), jitter(still + 1, 3), frameRT.width, frameRT.height);
@@ -742,7 +785,17 @@ export function createStudio(stage, look) {
     boxes.needsUpdate = true;
   }
 
-  return { renderer, scene, camera, material, shared, resize, render, setBox, clearBox, around: (...a) => shared.uAround.value.set(...a), settled: (frames = SETTLE) => still >= frames };
+  const studio = {
+    renderer, scene, camera, material, shared, resize, render, setBox, clearBox,
+    wake() {}, // set by whoever draws: something changed by itself
+    around: (...a) => shared.uAround.value.set(...a),
+    settled: (frames = SETTLE) => still >= frames,
+  };
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    bake();
+    studio.wake();
+  });
+  return studio;
 }
 
 /** The room as the books see it: a tall window, a far wall, the shelf below. */

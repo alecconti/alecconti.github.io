@@ -127,6 +127,8 @@ body.no-webgl .list-spine {
   box-shadow: inset -6px 0 10px rgba(0, 0, 0, .25), inset 6px 0 10px rgba(0, 0, 0, .2), 0 8px 14px rgba(0, 0, 0, .15);
 }
 body.no-webgl .list-spine small { display: none; }
+body.no-webgl :is(.sr-only, #book-list) { transition: opacity .3s; }
+body.no-webgl.reading :is(.sr-only, #book-list) { opacity: 0; pointer-events: none; }
 
 /* ---------- Reader ---------- */
 
@@ -154,6 +156,7 @@ body.no-webgl .list-spine small { display: none; }
 }
 .single .page.left { display: none; }
 .single .page.right { left: 0; }
+.single .page { font-size: calc(var(--ph) * .0285); } /* held closer */
 
 /* The rest of the pages, fanned at each edge. They change sides as you read. */
 .stack { position: absolute; top: .25%; bottom: .25%; pointer-events: none; background: repeating-linear-gradient(to right, #cfc3aa 0, #f6f0e2 1px, #e4dac5 2px, #f1e9d8 3px); }
@@ -182,6 +185,7 @@ body.no-webgl .list-spine small { display: none; }
   padding: 10% 13% 12%;
 }
 .page.left .body { padding: 10% 15% 12% 11%; }
+.single .body { padding: 9% 9.5% 13% 11%; }
 
 .folio {
   position: absolute; bottom: 5%; left: 0; right: 0; text-align: center;
@@ -191,6 +195,7 @@ body.no-webgl .list-spine small { display: none; }
 .body h1, .body h2, .body h3, .body h4 { font-weight: 500; margin: 0; line-height: 1.15; }
 .body h2 { font-size: 1.65em; letter-spacing: -0.01em; margin-bottom: .35em; text-wrap: balance; }
 .body h2 + .meta { margin-bottom: 1em; }
+.body.text > * + h2 { margin-top: 1.1em; }
 .spec-head { font-size: 1.25em !important; margin-bottom: .8em !important; }
 .body h3 { font: 500 1em var(--serif); font-variant-caps: all-small-caps; letter-spacing: .04em; color: var(--muted); margin: 1.3em 0 .5em; }
 .body h4 { font-size: 1.05em; margin-bottom: .2em; }
@@ -200,6 +205,8 @@ body.no-webgl .list-spine small { display: none; }
 .meta { color: var(--muted); font-size: .9em; }
 .item { padding-left: 1.1em; text-indent: -1.1em; }
 .item::before { content: "— "; color: var(--muted); }
+.item.continued { text-indent: 0; }
+.item.continued::before { content: none; }
 .tags { display: flex; flex-wrap: wrap; gap: .35em; }
 .tags span {
   font: 400 .84em var(--serif); padding: .12em .65em .18em;
@@ -210,6 +217,7 @@ body.no-webgl .list-spine small { display: none; }
 .quote blockquote { margin: 0; font-size: 1.12em; font-style: italic; line-height: 1.4; }
 .quote blockquote::before { content: "“"; }
 .quote blockquote::after { content: "”"; }
+.quote.continued blockquote::before, .quote.to-be-continued blockquote::after { content: none; }
 .quote figcaption { margin-top: .35em; font-size: .85em; color: var(--muted); }
 .quote figcaption::before { content: "— "; }
 

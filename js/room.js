@@ -225,7 +225,7 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   // its name tag
   const tag = put(new THREE.CylinderGeometry(0.792, 0.752, 0.36, 24, 1, true, -0.47, 0.94), material('print', { map: noteLabel('Market-Price'), roughness: 0.85 }, { uCanvas: { value: 0 }, ...POT }), 0, 0.62, 0, cactus);
   tag.scale.setScalar(0.93);
-  feel('cactus', new THREE.CapsuleGeometry(0.82, 0.95, 4, 12), 0, 1.3, 0, cactus);
+  feel('cactus', new THREE.CapsuleGeometry(1, 0.9, 4, 12), 0, 1.35, 0, cactus); // wide enough for a finger
   scene.add(cactus);
 
   /* Ficus, and whoever lives in it */
