@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/shelf.json", "destination": "https://lexicon-dusky-kappa.vercel.app/api/public/shelf" }
+  ]
+}
