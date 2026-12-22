@@ -3,19 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>J. Alec Conti · Bookshelf</title>
-  <meta name="description" content="J. Alec Conti’s bookshelf: internships and projects bound as books, plus notebooks of what he is learning, pulled live from Lexicon.">
-  <meta name="theme-color" content="#efebe3">
+  <title>J. Alec Conti</title>
+  <meta name="description" content="J. Alec Conti is a Quantitative Analyst at PNC in Pittsburgh who builds AI agents and statistical models. The work, agents and projects, bound as books on a shelf.">
+  <link rel="canonical" href="https://alecconti.github.io/">
+  <link rel="alternate" type="text/markdown" href="llms.txt" title="This site as Markdown">
+  <link rel="alternate" type="text/html" href="read.html" title="This site as plain text">
+  <meta property="og:title" content="J. Alec Conti">
+  <meta property="og:description" content="A bookshelf of work, agents and projects.">
+  <meta property="og:type" content="profile">
+  <meta property="og:url" content="https://alecconti.github.io/">
+  <meta property="og:image" content="https://alecconti.github.io/img/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#cbc7c0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
   <link rel="stylesheet" href="css/shelf.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"J. Alec Conti","alternateName":"Alec Conti","url":"https://alecconti.github.io/","jobTitle":"Quantitative Analyst","worksFor":{"@type":"Organization","name":"PNC"},"alumniOf":{"@type":"CollegeOrUniversity","name":"Pennsylvania State University"},"homeLocation":{"@type":"City","name":"Pittsburgh"},"knowsAbout":["AI agents","Agent orchestration","Statistical modeling","Survival analysis","Data engineering","Python"],"sameAs":["https://linkedin.com/in/alecconti","https://github.com/alecconti"]}</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='6' height='24' rx='1' fill='%2322379a'/%3E%3Crect x='13' y='7' width='5' height='21' rx='1' fill='%23b4532a'/%3E%3Crect x='19' y='5' width='7' height='23' rx='1' fill='%232f4a3a'/%3E%3C/svg%3E">
 </head>
 <body>
+  <a class="skip" href="read.html">Read this site as plain text</a>
   <header class="masthead">
-    <a class="name" href="#" aria-label="J. Alec Conti, home">J. Alec Conti</a>
-    <nav class="links">
+    <nav class="links" aria-label="Elsewhere">
       <a href="mailto:johnalecconti@gmail.com">Email</a>
       <a href="https://linkedin.com/in/alecconti" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://github.com/alecconti" target="_blank" rel="noopener">GitHub</a>
@@ -23,22 +33,18 @@
   </header>
 
   <main>
-    <h1 class="sr-only">J. Alec Conti’s bookshelf</h1>
-    <section class="intro">
-      <p>Work, bound as books. Notebooks of what I’m learning, printed live from <a href="https://lexicon-dusky-kappa.vercel.app" target="_blank" rel="noopener">Lexicon</a>.</p>
-      <p id="live-status" class="status" role="status">Setting the shelf…</p>
-    </section>
+    <h1 class="sr-only">Hi, I’m Alec.</h1>
 
-    <div id="stage" aria-hidden="true">
-      <div id="labels"></div>
-    </div>
+    <div id="stage" aria-hidden="true"></div>
 
     <nav id="book-list" aria-label="Books on the shelf"></nav>
 
     <div class="shelf-controls">
-      <button id="scroll-left" type="button" aria-label="Scroll the shelf left"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <p class="hint">Scroll or drag to browse · Click a book to read it</p>
-      <button id="scroll-right" type="button" aria-label="Scroll the shelf right"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="controls" role="group" aria-label="Zoom">
+        <button id="zoom-out" type="button" class="round" aria-label="Zoom out"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button id="zoom-in" type="button" class="round" aria-label="Zoom in"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      </div>
+      <button id="tidy" type="button">Put the bookshelf back</button>
     </div>
     <p id="caption" aria-hidden="true"></p>
   </main>
@@ -47,8 +53,11 @@
     <div class="spread">
       <div class="page left"></div>
       <div class="page right"></div>
-      <div class="leaf" hidden><div class="face front page"></div><div class="face back page"></div></div>
-      <div class="gutter"></div>
+      <div class="stack left"></div>
+      <div class="stack right"></div>
+      <div class="cast left"></div>
+      <div class="cast right"></div>
+      <div class="leaf" hidden></div>
     </div>
     <div class="reader-bar">
       <button class="prev" type="button" aria-label="Previous page"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -59,7 +68,8 @@
     <div class="measure page" aria-hidden="true"><div class="body text"></div></div>
   </div>
 
-  <noscript><p class="noscript">This shelf needs JavaScript. Reach me at johnalecconti@gmail.com or linkedin.com/in/alecconti.</p></noscript>
+  <noscript><p class="noscript">Hi, I’m Alec. The shelf is drawn with JavaScript; <a href="read.html">every book on it is here as plain text</a>.</p></noscript>
+  <script type="module" src="js/visits.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

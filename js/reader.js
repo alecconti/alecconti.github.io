@@ -1,7 +1,8 @@
 // The pages of an open book: laid out to fit, and turned one leaf at a time.
 import { esc } from './books.js';
 
-const FLIP_MS = 720;
+const FLIP_MS = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 860;
+const STRIPS = 12;
 
 export class Reader {
   constructor(root, { onClose }) {
@@ -11,8 +12,7 @@ export class Reader {
     this.left = root.querySelector('.page.left');
     this.right = root.querySelector('.page.right');
     this.leaf = root.querySelector('.leaf');
-    this.leafFront = this.leaf.querySelector('.front');
-    this.leafBack = this.leaf.querySelector('.back');
+    this.casts = [root.querySelector('.cast.left'), root.querySelector('.cast.right')];
     this.counter = root.querySelector('.counter');
     this.measure = root.querySelector('.measure');
     this.pages = [];
@@ -78,6 +78,7 @@ export class Reader {
       width: `${rect.width}px`,
       height: `${rect.height}px`,
     });
+    this.pageW = pageW;
     this.root.style.setProperty('--pw', `${pageW}px`);
     this.root.style.setProperty('--ph', `${rect.height}px`);
     this.root.classList.toggle('single', this.single);
@@ -109,7 +110,7 @@ export class Reader {
       current.push(block.html);
     }
     flush();
-    pages.push({ cls: 'end', html: `<div class="fin"><span>❧</span><p>Fin.</p><p class="meta">Close the book to put it back on the shelf.</p></div>` });
+    pages.push({ cls: 'end', html: `<div class="fin"><span>❧</span><p>Fin.</p></div>` });
     if (pages.length % 2) pages.push({ cls: 'blank', html: '' });
     return pages;
   }
@@ -129,56 +130,103 @@ export class Reader {
       this.left.innerHTML = this.pageHtml(this.at);
       this.right.innerHTML = this.pageHtml(this.at + 1);
     }
-    const step = this.single ? 1 : 2;
     const last = this.single ? this.pages.length - 1 : this.pages.length - 2;
     this.root.querySelector('.prev').disabled = this.at <= 0;
     this.root.querySelector('.next').disabled = this.at >= last;
     const shown = this.single ? `${this.at + 1}` : `${this.at + 1}–${this.at + 2}`;
     this.counter.textContent = `${shown} of ${this.pages.length}`;
-    this.step = step;
+    this.spread.style.setProperty('--read', (this.at / Math.max(1, last)).toFixed(3));
+  }
+
+  /** Builds the leaf: `front` faces you at angle 0, `back` once it has turned. */
+  buildLeaf(front, back) {
+    const pw = this.pageW;
+    const w = pw / STRIPS;
+    this.leaf.innerHTML = '';
+    let parent = this.leaf;
+    const strips = [];
+    for (let i = 0; i < STRIPS; i++) {
+      const strip = document.createElement('div');
+      strip.className = 'strip';
+      strip.style.cssText = `width:${w}px;left:${i ? w : this.single ? 0 : pw}px;transform-origin:0 50%`;
+      const face = (cls, side, html, x) =>
+        `<div class="face ${cls}"><div class="sheet page ${side}" style="left:${x}px">${html}</div><div class="shade"></div></div>`;
+      strip.innerHTML = face('front', 'right', front, -i * w) + face('back', 'left', back, -(pw - (i + 1) * w));
+      parent.append(strip);
+      parent = strip;
+      strips.push({ el: strip, shades: strip.querySelectorAll('.shade') });
+    }
+    return strips;
+  }
+
+  /** Bends the leaf. t = 0 lies on the right, 1 on the left. */
+  bend(strips, t) {
+    const swing = -180 * t;
+    // the free edge trails behind the hand, most in the middle of the turn
+    const curl = Math.sin(Math.PI * t) * 74;
+    let total = 0;
+    strips.forEach(({ el, shades }, i) => {
+      const u = (i + 0.5) / STRIPS;
+      const want = swing + curl * (u * 1.5 - 0.5);
+      const angle = Math.max(-180, Math.min(0, want));
+      el.style.transform = `rotateY(${(angle - total).toFixed(3)}deg)`;
+      total = angle;
+      const lean = Math.sin((-angle * Math.PI) / 180); // 1 when edge-on
+      shades[0].style.opacity = (lean * 0.34).toFixed(3);
+      shades[1].style.opacity = (lean * 0.2).toFixed(3);
+    });
+    const lift = Math.sin(Math.PI * t);
+    this.casts[0].style.opacity = (lift * Math.min(1, t * 1.6) * 0.8).toFixed(3);
+    this.casts[1].style.opacity = (lift * Math.min(1, (1 - t) * 1.6) * 0.8).toFixed(3);
   }
 
   async flip(dir) {
-    if (this.busy) return;
+    if (this.busy) {
+      this.waiting = dir; // an impatient reader: finish this leaf quickly, then turn the next
+      return;
+    }
     const step = this.single ? 1 : 2;
     const last = this.single ? this.pages.length - 1 : this.pages.length - 2;
     const to = this.at + dir * step;
     if (to < 0 || to > last) return;
-    this.busy = true;
-    const leaf = this.leaf;
-    leaf.className = 'leaf';
-    if (this.single) {
-      if (dir > 0) {
-        this.leafFront.innerHTML = this.pageHtml(this.at);
-        this.leafBack.innerHTML = '';
-        this.right.innerHTML = this.pageHtml(to);
-        leaf.classList.add('on-right', 'turn-forward');
-      } else {
-        this.leafFront.innerHTML = this.pageHtml(to);
-        this.leafBack.innerHTML = '';
-        leaf.classList.add('on-right', 'turn-back-single');
-      }
-    } else if (dir > 0) {
-      this.leafFront.innerHTML = this.pageHtml(this.at + 1);
-      this.leafBack.innerHTML = this.pageHtml(this.at + 2);
-      this.right.innerHTML = this.pageHtml(this.at + 3);
-      leaf.classList.add('on-right', 'turn-forward');
-    } else {
-      this.leafFront.innerHTML = this.pageHtml(this.at);
-      this.leafBack.innerHTML = this.pageHtml(this.at - 1);
-      this.left.innerHTML = this.pageHtml(this.at - 2);
-      leaf.classList.add('on-left', 'turn-backward');
+    if (!FLIP_MS) {
+      this.at = to;
+      this.render();
+      return;
     }
-    leaf.hidden = false;
-    // force the start pose before animating
-    void leaf.offsetWidth;
-    leaf.classList.add('go');
-    await new Promise((r) => setTimeout(r, FLIP_MS));
+    this.busy = true;
+    this.waiting = 0;
+    const low = Math.min(this.at, to);
+    const front = this.pageHtml(this.single ? low : low + 1);
+    const back = this.single ? '' : this.pageHtml(low + 2);
+    const strips = this.buildLeaf(front, back);
+    this.bend(strips, dir > 0 ? 0 : 1);
+    this.leaf.hidden = false;
+    // what the leaf uncovers
+    if (dir > 0) this.right.innerHTML = this.pageHtml(this.single ? to : to + 1);
+    else if (!this.single) this.left.innerHTML = this.pageHtml(to);
+    const book = this.book;
+    await new Promise((done) => {
+      let k = 0;
+      let before = performance.now();
+      const frame = (now) => {
+        k = Math.min(1, k + Math.max(0, now - before) / (this.waiting ? FLIP_MS / 4 : FLIP_MS));
+        before = now;
+        const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        this.bend(strips, dir > 0 ? e : 1 - e);
+        if (k < 1 && this.isOpen && this.book === book) requestAnimationFrame(frame);
+        else done();
+      };
+      requestAnimationFrame(frame);
+    });
+    this.leaf.hidden = true;
+    this.leaf.innerHTML = '';
+    this.casts.forEach((c) => (c.style.opacity = 0));
+    this.busy = false;
+    if (!this.isOpen || this.book !== book) return;
     this.at = to;
     this.render();
-    leaf.hidden = true;
-    leaf.className = 'leaf';
-    this.busy = false;
+    if (this.waiting) this.flip(this.waiting);
   }
 
   next() {

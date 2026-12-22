@@ -1,113 +1,40 @@
-// Cloth, foil and paper drawn on canvases, so every cover is made here and
-// nothing is a stock photo.
+// The artwork stamped on each cover, and the raw materials: woven cloth, oak,
+// plaster and paper. Materials are baked once on the GPU; nothing is a photo.
 import * as THREE from './vendor/three.module.min.js';
 
-const PX = 300; // canvas pixels per world unit
+const SERIF = '"Newsreader", "Iowan Old Style", Georgia, serif';
+
+/* ---------- Stamped artwork (white on black: where the foil goes) ---------- */
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(4, Math.round(w));
   c.height = Math.max(4, Math.round(h));
-  return c;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = ctx.strokeStyle = '#fff';
+  return [c, ctx];
 }
 
-function rgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+function track(ctx, px) {
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`;
 }
 
-function shade(hex, f) {
-  const [r, g, b] = rgb(hex);
-  const m = (v) => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))));
-  return `rgb(${m(r)},${m(g)},${m(b)})`;
-}
-
-let seed = 1;
-const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-
-/** Woven cloth: a fine warp and weft, uneven fibres, and darker worn edges. */
-function paintCloth(ctx, w, h, hex, bump) {
-  const [r, g, b] = bump ? [128, 128, 128] : rgb(hex);
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
-  for (let y = 0; y < h; y++) {
-    const weft = (y % 3 === 0 ? -1 : y % 3 === 1 ? 0.6 : 0.2) * (bump ? 40 : 7);
-    for (let x = 0; x < w; x++) {
-      const warp = (x % 3 === 0 ? -1 : x % 3 === 1 ? 0.5 : 0.3) * (bump ? 40 : 7);
-      const over = ((x / 3) | 0) + ((y / 3) | 0);
-      const twill = over % 2 ? weft : warp;
-      const fibre = (rand() - 0.5) * (bump ? 50 : 16);
-      const v = twill + fibre;
-      const i = (y * w + x) * 4;
-      d[i] = r + v;
-      d[i + 1] = g + v;
-      d[i + 2] = b + v;
-      d[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  if (bump) return;
-  // slubs: longer, slightly lighter threads
-  ctx.globalAlpha = 0.06;
-  for (let i = 0; i < (w * h) / 900; i++) {
-    ctx.fillStyle = rand() > 0.5 ? '#fff' : '#000';
-    ctx.fillRect(rand() * w, rand() * h, 6 + rand() * 30, 1);
-  }
-  ctx.globalAlpha = 1;
-  // worn edges and soft vignette
-  const edge = ctx.createLinearGradient(0, 0, w, 0);
-  edge.addColorStop(0, 'rgba(0,0,0,0.22)');
-  edge.addColorStop(0.06, 'rgba(0,0,0,0)');
-  edge.addColorStop(0.94, 'rgba(0,0,0,0)');
-  edge.addColorStop(1, 'rgba(0,0,0,0.22)');
-  ctx.fillStyle = edge;
-  ctx.fillRect(0, 0, w, h);
-  const top = ctx.createLinearGradient(0, 0, 0, h);
-  top.addColorStop(0, 'rgba(0,0,0,0.18)');
-  top.addColorStop(0.04, 'rgba(0,0,0,0)');
-  top.addColorStop(0.96, 'rgba(0,0,0,0)');
-  top.addColorStop(1, 'rgba(0,0,0,0.25)');
-  ctx.fillStyle = top;
-  ctx.fillRect(0, 0, w, h);
-}
-
-/** Foil that has been pressed into cloth: a metallic gradient with a few gaps. */
-function foilStyle(ctx, hex, x0, y0, x1, y1) {
-  const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, shade(hex, -0.18));
-  g.addColorStop(0.35, shade(hex, 0.25));
-  g.addColorStop(0.5, shade(hex, -0.05));
-  g.addColorStop(0.75, shade(hex, 0.18));
-  g.addColorStop(1, shade(hex, -0.2));
-  return g;
-}
-
-function pressFoil(ctx, w, h) {
-  // knock out specks so the foil reads as pressed, not printed
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < (w * h) / 1500; i++) {
-    ctx.globalAlpha = rand() * 0.5;
-    ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
-  }
-  ctx.restore();
-}
-
-function fitFont(ctx, text, weight, family, size, maxWidth) {
+function fit(ctx, text, style, size, maxWidth, tracking = 0) {
   let s = size;
-  do {
-    ctx.font = `${weight} ${s}px ${family}`;
+  for (; s > 10; s -= 1) {
+    ctx.font = `${style} ${s}px ${SERIF}`;
+    track(ctx, s * tracking);
     if (ctx.measureText(text).width <= maxWidth) break;
-    s -= 2;
-  } while (s > 10);
+  }
   return s;
 }
 
 function wrap(ctx, text, maxWidth) {
-  const words = text.split(/\s+/);
   const lines = [];
   let line = '';
-  for (const word of words) {
+  for (const word of text.split(/\s+/)) {
     const next = line ? `${line} ${word}` : word;
     if (ctx.measureText(next).width > maxWidth && line) {
       lines.push(line);
@@ -118,187 +45,252 @@ function wrap(ctx, text, maxWidth) {
   return lines;
 }
 
-const SERIF = '"Newsreader", "Iowan Old Style", Georgia, serif';
-const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
-
-function tex(c, renderer) {
+function stamp(c, renderer) {
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.format = THREE.RedFormat; // coverage only, a quarter of the memory
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
 
-function foilLayer(w, h, draw, hex) {
-  const c = canvas(w, h);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = foilStyle(ctx, hex, 0, 0, w, h);
-  ctx.strokeStyle = ctx.fillStyle;
-  draw(ctx);
-  pressFoil(ctx, w, h);
-  return c;
-}
-
-export function makeBookTextures(book, renderer) {
-  seed = 1 + (book.id.length * 7919 + book.title.length * 104729) % 2147483646;
-  const W = Math.round(book.width * PX);
-  const H = Math.round(book.height * PX);
-  const T = Math.max(48, Math.round(book.thickness * PX));
-
-  // Plain cloth (back cover, cover edges)
-  const plain = canvas(W, H);
-  paintCloth(plain.getContext('2d'), W, H, book.cloth);
-
-  const bump = canvas(256, 256);
-  paintCloth(bump.getContext('2d'), 256, 256, '#808080', true);
-
-  // Front cover
-  const front = canvas(W, H);
-  const fctx = front.getContext('2d');
-  fctx.drawImage(plain, 0, 0);
-  const foilFront = foilLayer(W, H, (ctx) => {
-    ctx.lineWidth = 3;
-    ctx.strokeRect(W * 0.08, H * 0.05, W * 0.84, H * 0.9);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(W * 0.095, H * 0.058, W * 0.81, H * 0.884);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    const title = book.title;
-    let size = fitFont(ctx, title, 500, SERIF, Math.round(W * 0.13), W * 0.72);
-    ctx.font = `500 ${size}px ${SERIF}`;
-    const lines = size < W * 0.09 ? wrap(ctx, title, W * 0.7).slice(0, 3) : [title];
-    if (lines.length > 1) {
-      size = Math.round(W * 0.1);
-      ctx.font = `500 ${size}px ${SERIF}`;
+const EMBLEMS = {
+  /** A pair of earbuds, facing each other. */
+  earbuds(ctx, x, y, s) {
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x + side * s * 0.62, y);
+      ctx.scale(side, 1);
+      ctx.rotate(0.1);
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.06, -s * 0.5, s * 0.36, s * 0.42, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(s * 0.05, -s * 0.62, s * 0.23, s * 1.5, s * 0.115);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.17, -s * 0.52, s * 0.085, s * 0.18, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(s * 0.0, s * 0.72, s * 0.32, s * 0.028);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
     }
-    lines.forEach((line, i) => ctx.fillText(line, W / 2, H * 0.3 + i * size * 1.1));
+  },
+  mark(ctx, x, y, s) {
+    ctx.lineWidth = s * 0.07;
     ctx.beginPath();
-    ctx.moveTo(W * 0.42, H * 0.3 + lines.length * size * 1.1);
-    ctx.lineTo(W * 0.58, H * 0.3 + lines.length * size * 1.1);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    if (book.subtitle) {
-      ctx.font = `italic 400 ${Math.round(W * 0.055)}px ${SERIF}`;
-      ctx.fillText(book.subtitle, W / 2, H * 0.3 + lines.length * size * 1.1 + W * 0.12);
-    }
-    ctx.font = `500 ${Math.round(W * 0.034)}px ${MONO}`;
-    ctx.fillText((book.byline || 'J. ALEC CONTI').toUpperCase(), W / 2, H * 0.88);
-    // a small mark
-    ctx.beginPath();
-    ctx.arc(W / 2, H * 0.74, W * 0.04, 0, Math.PI * 2);
-    ctx.lineWidth = 2;
+    ctx.arc(x, y, s * 0.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(W / 2, H * 0.74, W * 0.012, 0, Math.PI * 2);
+    ctx.arc(x, y, s * 0.14, 0, Math.PI * 2);
     ctx.fill();
-  }, book.foil);
-  fctx.drawImage(foilFront, 0, 0);
+  },
+};
 
-  // Spine: text runs top to bottom, as on English books
-  const spine = canvas(T, H);
-  const sctx = spine.getContext('2d');
-  paintCloth(sctx, T, H, shade(book.cloth, -0.06).replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, r, g, b) => '#' + [r, g, b].map((v) => (+v).toString(16).padStart(2, '0')).join('')));
-  const foilSpine = foilLayer(T, H, (ctx) => {
-    ctx.fillRect(T * 0.12, H * 0.06, T * 0.76, 2);
-    ctx.fillRect(T * 0.12, H * 0.065, T * 0.76, 1);
-    ctx.fillRect(T * 0.12, H * 0.935, T * 0.76, 1);
-    ctx.fillRect(T * 0.12, H * 0.94, T * 0.76, 2);
-    ctx.save();
-    ctx.translate(T / 2, H * 0.11);
-    ctx.rotate(Math.PI / 2);
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    const title = (book.spineTitle || book.title).toUpperCase();
-    const size = fitFont(ctx, title, 500, SERIF, Math.min(Math.round(T * 0.36), 64), H * 0.58);
+export function coverArt(book, renderer) {
+  const PX = 420;
+  const [c, ctx] = canvas(book.width * PX, book.height * PX);
+  const { width: W, height: H } = c;
+  const mid = W * 0.525; // optical centre, clear of the joint
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const big = Math.round(W * (book.title.length < 6 ? 0.24 : 0.135));
+  let size = fit(ctx, book.title, 500, big, W * 0.72, -0.015);
+  let lines = [book.title];
+  if (size < W * 0.095) {
+    size = Math.round(W * 0.115);
     ctx.font = `500 ${size}px ${SERIF}`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(size * 0.08)}px`;
-    ctx.fillText(title, 0, 0);
-    if (book.subtitle && T > 110) {
-      ctx.font = `italic 400 ${Math.round(size * 0.5)}px ${SERIF}`;
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-      ctx.globalAlpha = 0.85;
-      ctx.fillText(book.subtitle, 0, size * 0.85);
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-    ctx.save();
-    ctx.translate(T / 2, H * 0.9);
-    ctx.rotate(Math.PI / 2);
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.font = `500 ${Math.round(Math.min(T * 0.2, 26))}px ${MONO}`;
-    ctx.fillText(book.live ? 'LEXICON' : 'A.C.', 0, 0);
-    ctx.restore();
-  }, book.foil);
-  sctx.drawImage(foilSpine, 0, 0);
-  // rounded spine shading
-  const round = sctx.createLinearGradient(0, 0, T, 0);
-  round.addColorStop(0, 'rgba(0,0,0,0.35)');
-  round.addColorStop(0.25, 'rgba(255,255,255,0.05)');
-  round.addColorStop(0.5, 'rgba(255,255,255,0.08)');
-  round.addColorStop(1, 'rgba(0,0,0,0.35)');
-  sctx.fillStyle = round;
-  sctx.fillRect(0, 0, T, H);
-
-  // Endpaper (inside of the covers)
-  const endp = canvas(W / 2, H / 2);
-  const ectx = endp.getContext('2d');
-  ectx.fillStyle = shade(book.cloth, 0.78);
-  ectx.fillRect(0, 0, endp.width, endp.height);
-  ectx.strokeStyle = shade(book.cloth, 0.55);
-  ectx.lineWidth = 1;
-  for (let i = -endp.height; i < endp.width; i += 9) {
-    ectx.beginPath();
-    ectx.moveTo(i, 0);
-    ectx.lineTo(i + endp.height, endp.height);
-    ectx.stroke();
+    lines = wrap(ctx, book.title, W * 0.7).slice(0, 3);
   }
-
-  return {
-    front: tex(front, renderer),
-    back: tex(plain, renderer),
-    spine: tex(spine, renderer),
-    endpaper: tex(endp, renderer),
-    bump: (() => {
-      const t = new THREE.CanvasTexture(bump);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(book.width * 2.5, book.height * 2.5);
-      return t;
-    })(),
-  };
+  track(ctx, -size * 0.015);
+  const y = H * 0.25;
+  lines.forEach((line, i) => ctx.fillText(line, mid, y + i * size * 1.06));
+  if (book.subtitle) {
+    const s = fit(ctx, book.subtitle, 'italic 400', Math.round(W * 0.056), W * 0.72);
+    ctx.fillText(book.subtitle, mid, y + (lines.length - 1) * size * 1.06 + s * 2.1);
+  }
+  EMBLEMS[book.emblem ?? 'mark'](ctx, mid, H * (book.emblem ? 0.63 : 0.7), W * (book.emblem ? 0.2 : 0.075));
+  const by = (book.byline || 'J. Alec Conti').toUpperCase();
+  fit(ctx, by, 500, Math.round(W * 0.036), W * 0.72, 0.14);
+  if (book.title !== 'J. Alec Conti') ctx.fillText(by, mid, H * 0.9);
+  // the stamp sits inside the cover, so its border row must stay empty
+  return stamp(c, renderer);
 }
 
-let paperCache = null;
-/** Page edges: cream paper with the fine lines of stacked leaves. */
-export function pageEdgeTextures(renderer) {
-  if (paperCache) return paperCache;
-  const make = (vertical) => {
-    const c = canvas(256, 256);
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#efe7d6';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 256; i += 2) {
-      ctx.fillStyle = `rgba(90,70,40,${0.05 + rand() * 0.08})`;
-      if (vertical) ctx.fillRect(i, 0, 1, 256);
-      else ctx.fillRect(0, i, 256, 1);
-    }
-    return tex(c, renderer);
-  };
-  const face = canvas(64, 64);
-  const fctx = face.getContext('2d');
-  fctx.fillStyle = '#f4eee1';
-  fctx.fillRect(0, 0, 64, 64);
-  paperCache = { fore: make(true), top: make(false), face: tex(face, renderer) };
-  return paperCache;
+export function spineArt(book, length, renderer) {
+  const PX = 560;
+  const [c, ctx] = canvas(length * PX, book.height * PX);
+  const { width: T, height: H } = c;
+  const rule = (y, h) => ctx.fillRect(T * 0.13, y, T * 0.74, h);
+  rule(H * 0.062, 4);
+  rule(H * 0.062 + 9, 1.6);
+  rule(H * 0.938 - 9, 1.6);
+  rule(H * 0.938, 4);
+
+  // Titles run from head to tail, as on English-language books.
+  ctx.translate(T / 2, H * 0.105);
+  ctx.rotate(Math.PI / 2);
+  ctx.textBaseline = 'alphabetic';
+  const title = (book.spineTitle || book.title).toUpperCase();
+  const roomy = T > 190 && book.subtitle;
+  const size = fit(ctx, title, 500, Math.round(Math.min(T * 0.37, 92)), H * 0.62, 0.07);
+  ctx.fillText(title, 0, roomy ? size * 0.1 : size * 0.33);
+  if (roomy) {
+    const s = fit(ctx, book.subtitle, 'italic 400', Math.round(size * 0.46), H * 0.62);
+    ctx.fillText(book.subtitle, size * 0.04, size * 0.1 + s * 1.5);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const e = Math.min(T * 0.32, 62);
+  if (book.emblem) EMBLEMS[book.emblem](ctx, T / 2, H * 0.875, e * 0.62);
+  else EMBLEMS.mark(ctx, T / 2, H * 0.882, e * 0.75);
+  return stamp(c, renderer);
 }
 
-export function labelTexture(text, renderer, color = '#6f6658') {
-  const c = canvas(1024, 96);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = color;
-  ctx.font = `500 34px ${MONO}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+/** A trade paperback or jacket: author, title, no rules and no gilt. */
+export function printedSpine(book, length, renderer) {
+  const PX = 420;
+  const [c, ctx] = canvas(length * PX, book.height * PX);
+  const { width: T, height: H } = c;
+  const face = book.sans ? '"Helvetica Neue", Arial, sans-serif' : SERIF;
+  ctx.translate(T / 2, 0);
+  ctx.rotate(Math.PI / 2);
   ctx.textBaseline = 'middle';
-  ctx.fillText(text.toUpperCase(), 8, 48);
-  const width = Math.min(1024, ctx.measureText(text.toUpperCase()).width + 24);
-  return { texture: tex(c, renderer), aspect: 1024 / 96, used: width / 1024 };
+  const set = (text, style, size, max, x, align, spacing = 0) => {
+    let s = size;
+    do {
+      ctx.font = `${style} ${s}px ${face}`;
+      track(ctx, s * spacing);
+      s -= 1;
+    } while (s > 9 && ctx.measureText(text).width > max);
+    ctx.textAlign = align;
+    ctx.fillText(text, x, T * 0.02);
+  };
+  const cap = Math.min(T * 0.52, 78);
+  set(book.byline, book.sans ? '400' : 'italic 400', Math.round(cap * 0.52), H * 0.25, H * 0.05, 'left');
+  set(book.sans ? book.title.toUpperCase() : book.title, book.sans ? '700' : '500', Math.round(cap), H * 0.56, H * 0.62, 'center', book.sans ? 0.03 : 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath();
+  ctx.ellipse(T / 2, H * 0.955, Math.min(T * 0.16, 15), Math.min(T * 0.2, 20), 0, 0, 7);
+  ctx.fill();
+  return stamp(c, renderer);
+}
+
+export function headbandTexture(a, b) {
+  const [c, ctx] = canvas(64, 8);
+  ctx.fillStyle = a;
+  ctx.fillRect(0, 0, 64, 8);
+  ctx.fillStyle = b;
+  for (let x = 0; x < 64; x += 16) ctx.fillRect(x, 0, 8, 8);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 1);
+  return t;
+}
+
+/* ---------- Raw materials, baked on the GPU ---------- */
+
+const NOISE = /* glsl */ `
+  float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 57.31); }
+  float vnoise(vec2 p, vec2 period) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    #define C(o) hash(mod(i + o, period) + 7.0)
+    return mix(mix(C(vec2(0,0)), C(vec2(1,0)), f.x), mix(C(vec2(0,1)), C(vec2(1,1)), f.x), f.y);
+  }
+  float fbm(vec2 uv, vec2 freq, int oct) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < oct; i++) { s += a * vnoise(uv * freq, freq); freq *= 2.0; a *= 0.5; }
+    return s;
+  }`;
+
+const BAKES = {
+  // r: height of the weave, g: how each thread took the dye, b: loose fibre
+  cloth: /* glsl */ `
+    vec4 bake(vec2 uv) {
+      const float N = 64.0;
+      vec2 wob = vec2(vnoise(uv * vec2(32., 8.), vec2(32., 8.)), vnoise(uv * vec2(8., 32.), vec2(8., 32.))) - 0.5;
+      vec2 g = uv * N + wob * 0.35;
+      vec2 c = mod(floor(g), N), f = fract(g);
+      bool warp = mod(c.x + c.y, 2.0) < 1.0;
+      float id = warp ? c.x : c.y + 91.0;
+      float across = warp ? f.x : f.y, down = warp ? f.y : f.x;
+      float slub = vnoise(vec2(id * 3.0, (warp ? uv.y : uv.x) * 12.0), vec2(1024., 12.));
+      float w = mix(0.86, 1.0, slub);
+      float t = clamp(abs(across * 2.0 - 1.0) / w, 0.0, 1.0);
+      float h = sqrt(max(0.0, 1.0 - t * t)) * (0.55 + 0.45 * sin(3.14159 * down));
+      float twist = vnoise(vec2(across * 3.0 + down * 2.0, id) + c * 5.0, vec2(320.));
+      h *= 0.82 + 0.18 * twist;
+      float dye = hash(vec2(id, 3.0)) * 0.6 + slub * 0.4;
+      return vec4(h, dye, twist, 1.0);
+    }`,
+  // rgb: colour of rift-sawn white oak, a: height
+  oak: /* glsl */ `
+    vec4 bake(vec2 uv) {
+      float drift = fbm(uv, vec2(2., 3.), 4);
+      float v = uv.y + (drift - 0.5) * 0.035;
+      float bands = fbm(vec2(uv.x, v), vec2(1., 26.), 3);
+      float ring = fract(v * 34.0 + bands * 2.6);
+      float late = smoothstep(0.35, 0.95, ring) * (1.0 - smoothstep(0.95, 1.0, ring));
+      float streak = fbm(vec2(uv.x, v), vec2(4., 260.), 3);
+      float fine = vnoise(vec2(uv.x * 14., v * 900.), vec2(14., 900.));
+      float pore = smoothstep(0.70, 0.86, vnoise(vec2(uv.x * 46., v * 620.), vec2(46., 620.))) * (0.35 + 0.65 * (1.0 - late));
+      float fleck = smoothstep(0.74, 0.9, vnoise(vec2(uv.x * 60., v * 110.), vec2(60., 110.))) * 0.5;
+      float board = fbm(uv, vec2(1., 5.), 2);
+      vec3 pale = vec3(0.655, 0.500, 0.345), deep = vec3(0.440, 0.300, 0.180);
+      vec3 col = mix(pale, deep, clamp(late * 0.42 + (streak - 0.45) * 0.75 + (board - 0.4) * 0.35, 0.0, 1.0));
+      col *= 0.95 + 0.1 * fine;
+      col = mix(col, vec3(0.70, 0.56, 0.41), fleck * 0.35);
+      col = mix(col, vec3(0.20, 0.125, 0.07), pore * 0.42);
+      return vec4(col, 0.75 - pore * 0.6 + (fine - 0.5) * 0.12 - late * 0.08);
+    }`,
+  // r: trowelled height, g: slow mottling
+  plaster: /* glsl */ `
+    vec4 bake(vec2 uv) {
+      float a = fbm(uv + 0.03 * fbm(uv, vec2(4.), 3), vec2(9., 7.), 6);
+      float grit = vnoise(uv * 420., vec2(420.));
+      return vec4(a * 0.86 + grit * 0.14, fbm(uv + 0.31, vec2(3.), 4), grit, 1.0);
+    }`,
+  // r: individual sheets across x, wandering a little along y; g: signatures
+  sheets: /* glsl */ `
+    vec4 bake(vec2 uv) {
+      float x = uv.x + (vnoise(uv * vec2(6., 4.), vec2(6., 4.)) - 0.5) * 0.006;
+      float s = vnoise(vec2(x * 190., uv.y * 2.), vec2(190., 2.)) * 0.55 + vnoise(vec2(x * 90., uv.y * 3.), vec2(90., 3.)) * 0.45;
+      float sig = vnoise(vec2(x * 22., 0.0), vec2(22., 1.));
+      return vec4(s, sig, vnoise(uv * vec2(300., 40.), vec2(300., 40.)), 1.0);
+    }`,
+};
+
+export function bakeMaterials(renderer) {
+  const scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  scene.add(quad);
+  const out = {};
+  const sizes = { cloth: [512, 512], oak: [2048, 1024], plaster: [1024, 1024], sheets: [1024, 256] };
+  for (const [name, src] of Object.entries(BAKES)) {
+    const rt = new THREE.WebGLRenderTarget(...sizes[name], {
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: true,
+      depthBuffer: false,
+      anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+    });
+    quad.material = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `precision highp float; varying vec2 vUv; ${NOISE} ${src} void main() { gl_FragColor = bake(vUv); }`,
+      blending: THREE.NoBlending,
+      depthTest: false,
+    });
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, cam);
+    quad.material.dispose();
+    out[name] = rt.texture;
+  }
+  renderer.setRenderTarget(null);
+  quad.geometry.dispose();
+  return out;
 }

@@ -7,11 +7,14 @@ export const LEXICON_APP = 'https://lexicon-dusky-kappa.vercel.app';
 
 export const SECTIONS = {
   about: 'Colophon',
+  agents: 'Agents',
   work: 'Work',
+  projects: 'Personal projects',
   notebooks: 'Notebooks · live from Lexicon',
   reading: 'Reading now',
   read: 'Finished',
 };
+export const SECTION_ORDER = Object.keys(SECTIONS);
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -47,16 +50,17 @@ const about = {
   },
   blocks: () => [
     b(`<h2>Hello.</h2><p class="lede">I’m Alec Conti. I work with data, machine learning and finance, and I keep a running library of what I learn.</p>`),
-    b(`<p>This shelf is that library. The books on the left are my work: internships and projects. The notebooks and the reading shelf are pulled live from <a href="${LEXICON_APP}" target="_blank" rel="noopener">Lexicon</a>, the app I built to learn things properly, so they show what I’m actually reading, quoting and studying this week.</p>`),
+    b(`<p>This shelf is that library, in a corner of my room. The cloth books are mine: the agents I’ve built, my work and my projects. The notebooks and the reading shelf are pulled live from <a href="${LEXICON_APP}" target="_blank" rel="noopener">Lexicon</a>, the app I built to learn things properly, so they show what I’m actually reading, quoting and studying this week.</p>`),
     chapter('Pennsylvania State University'),
     b(`<p class="meta">B.S. Computer Science · Minor in Mathematics · University Park, PA</p>`),
     b(`<h3>Coursework</h3>`),
     ...list(['Mathematics of Finance', 'Mathematics of Machine Learning', 'Statistical Inference', 'Data Structures &amp; Algorithms', 'Probability Theory', 'Game Theory']),
     chapter('Skills'),
-    b(`<h3>Languages</h3>`), tags(['Python', 'Java', 'SQL', 'C']),
+    b(`<h3>Agents</h3>`), tags(['Tool use', 'Orchestration', 'Claude Code', 'GitHub Copilot CLI and SDK', 'Microsoft 365 Copilot agents']),
+    b(`<h3>Languages</h3>`), tags(['Python', 'SQL', 'JavaScript', 'TypeScript', 'Java', 'C']),
     b(`<h3>Libraries</h3>`), tags(['Pandas', 'NumPy', 'scikit-learn', 'Matplotlib']),
-    b(`<h3>Frameworks &amp; tools</h3>`), tags(['Databricks', 'TensorFlow', 'Power BI', 'Streamlit']),
-    b(`<h3>Data engineering &amp; cloud</h3>`), tags(['Apache Spark', 'Azure', 'Docker']),
+    b(`<h3>Frameworks &amp; tools</h3>`), tags(['FastAPI', 'Node.js', 'Databricks', 'TensorFlow', 'Power BI', 'Streamlit']),
+    b(`<h3>Data engineering &amp; cloud</h3>`), tags(['PySpark', 'Azure', 'Docker']),
     chapter('Get in touch'),
     b(`<p class="item"><a href="mailto:johnalecconti@gmail.com">johnalecconti@gmail.com</a></p>`),
     b(`<p class="item"><a href="https://linkedin.com/in/alecconti" target="_blank" rel="noopener">linkedin.com/in/alecconti</a></p>`),
@@ -95,14 +99,13 @@ const avanade = internship({
   location: 'Philadelphia',
   blurb: 'A digital innovator specializing in technology solutions and consulting on Microsoft platforms and enterprise applications.',
   did: [
-    'Built a service request classification system with prompt engineering on Azure OpenAI’s GPT models, using tokenization and fine-tuning to speed categorization. <strong>Processing time fell 15%</strong> and accuracy rose 10%.',
-    'Designed a natural language support assistant with Python, retrieval-augmented generation and GPT-3. <strong>Response accuracy rose 70%</strong> and average handling time fell 25%.',
-    'Worked with client executives and cross-functional teams through daily stand-ups and sprint planning, adjusting quickly to changing requirements, with 100% client satisfaction.',
+    'Tuned prompts for a service-request classifier built on a large language model, comparing one-shot with few-shot examples and different sampling settings (temperature, top-p). <strong>Precision and recall both improved.</strong>',
+    'Supported a client-facing delivery team in Agile sprints.',
   ],
-  tools: ['Python', 'Azure OpenAI', 'GPT', 'RAG', 'Agile'],
-  cloth: '#b4532a',
-  foil: '#f1e3c6',
-  theme: { binding: 'Burnt orange cloth, cream foil', theme: 'Language models in production' },
+  tools: ['Prompt design', 'Few-shot evaluation', 'LLM classification', 'Agile'],
+  cloth: '#5a6b3c',
+  foil: '#efe3c2',
+  theme: { binding: 'Olive cloth, cream foil', theme: 'Prompts, measured' },
   thickness: 0.4,
 });
 
@@ -115,38 +118,160 @@ const federated = internship({
   location: 'Pittsburgh',
   blurb: 'A global leader in active, responsible investment across equity, fixed income, multi-asset and liquidity management.',
   did: [
-    'Led a multidisciplinary team to <strong>first place in the Intern Hackathon</strong> with a real-time sentiment analysis platform (90% accuracy) built on pre-trained Transformers and NewsAPI, and presented it to the CTO.',
-    'Designed and optimized data pipelines in Python (Pandas, PySpark), SQL and Azure Databricks, making processing 20% faster and more accurate for five departments.',
-    'Built and maintained data lakes and warehouses with Apache Spark, improving reporting efficiency by 30%.',
-    'Shipped on time inside an Agile team, with short iterations and quick turns on feedback.',
+    'Won <strong>first place in the intern hackathon</strong>: made the case for our team’s problem statement and built a real-time stock-sentiment platform with Python and NewsAPI.',
+    'Supported the data engineering team’s reporting work on Azure Databricks with Python and SQL, learning how a lakehouse and a warehouse run in production.',
   ],
-  tools: ['Python', 'Pandas', 'PySpark', 'SQL', 'Azure Databricks', 'Apache Spark', 'Transformers', 'NewsAPI'],
+  tools: ['Python', 'SQL', 'Azure Databricks', 'NewsAPI'],
   cloth: '#1d2d4f',
   foil: '#c9ced8',
   theme: { binding: 'Navy cloth, silver foil', theme: 'Pipelines and markets' },
   thickness: 0.46,
 });
 
-// The PNC book is still being written. Replace `blocks` with the real chapters.
 const pnc = {
   id: 'pnc',
   section: 'work',
   title: 'PNC',
-  subtitle: 'Forthcoming',
+  subtitle: 'Quantitative Analyst, since 2025',
   cloth: '#3e5a66',
   foil: '#e39a5c',
   height: 2.3,
   width: 1.55,
-  thickness: 0.36,
-  spec: { Binding: 'Slate cloth, copper foil', Format: '6 × 9 in, sewn', Theme: 'Banking, data and retention', Status: 'In preparation' },
+  thickness: 0.5,
+  spec: {
+    Binding: 'Slate cloth, copper foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Banking, data and retention',
+    Period: 'Aug 2025 – present',
+    Location: 'Pittsburgh',
+  },
   blocks: () => [
-    b(`<h2>This volume is still at the printer.</h2><p class="lede">Notes from my time at PNC are being written up and will be bound here soon.</p>`),
+    b(`<h2>Quantitative Analyst</h2><p class="meta">Aug 2025 – present · Pittsburgh</p><p class="lede">PNC Bank’s Quantitative Analytics Development Program: data science rotations through model backtesting, stress testing and, now, marketing growth.</p>`),
+    chapter('Marketing growth', 'Current rotation'),
+    ...list([
+      'Rebuilt the predictive retention model behind marketing’s customer lifetime value (CLV) work. A sum-of-squared-errors curve fit became <strong>maximum-likelihood probabilistic models</strong> (shifted beta-geometric, beta discrete Weibull), checked with likelihood-ratio tests and backtests. It’s adopted for checking-account modeling, with rollout to every asset class planned for the next budget cycle.',
+      'Designed and own an agent that runs marketing’s retention modeling workflow for retail deposit products, replacing <strong>about 20 Jupyter notebooks</strong> with one tool and a shareable dashboard. Prototyped in GitHub Copilot CLI, then moved to Microsoft 365 Copilot so the whole team can use it.',
+      'Worked with product strategy leaders to bring recent onboarding enhancements into growth forecasts through statistical exploration and testing.',
+      'In progress: extending the retention agent into a customer-value product that measures customer and residual lifetime value and tracks forecast accuracy.',
+    ]),
+    chapter('Model monitoring'),
+    ...list([
+      'Built a document-automation tool (Node.js, FastAPI, GitHub Copilot CLI) to replace an unreliable vendor tool. It regenerates the charts and narrative for <strong>about 10 backtesting reports</strong>, and an agent finds the model code behind each one, so fewer people are needed to produce the documentation. Presented it to <strong>about 300 people</strong> at a lunch-and-learn.',
+      'Built Python and PySpark workflows that reproduce monitoring reports and trace data discrepancies across systems. Found and fixed <strong>21 data-quality issues</strong> in a single monitoring run, together with model owners and data teams.',
+    ]),
+    chapter('Tools & methods'),
+    b(`<h3>Tools</h3>`),
+    tags(['Python', 'PySpark', 'SQL', 'Node.js', 'FastAPI', 'GitHub Copilot CLI', 'Microsoft 365 Copilot', 'Jupyter']),
+    b(`<h3>Methods</h3>`),
+    tags(['Maximum likelihood', 'Shifted beta-geometric', 'Beta discrete Weibull', 'Likelihood-ratio tests', 'Backtesting', 'Customer lifetime value']),
+  ],
+};
+
+const agents = {
+  id: 'agents',
+  section: 'agents',
+  title: 'Agents',
+  subtitle: 'What I’ve handed over, and what I haven’t',
+  cloth: '#c4552d',
+  foil: '#f3e6cc',
+  height: 2.4,
+  width: 1.6,
+  thickness: 0.46,
+  spec: {
+    Binding: 'Clay cloth, cream foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Tool use, orchestration, human approval',
+    Contents: 'Two agents at PNC, a head-nod channel for Claude Code, and a model kept on a short leash',
+  },
+  blocks: () => [
+    b(`<h2>Agents</h2><p class="lede">I build agents for work people already do by hand, then decide which calls stay with a person or with plain code.</p>`),
+    chapter('The retention agent', 'PNC · designed and owned'),
+    b(`<p>Runs marketing’s retention modeling workflow for retail deposit products. It replaced <strong>about 20 Jupyter notebooks</strong> with one tool and a shareable dashboard.</p>`),
+    ...list([
+      'Prototyped in GitHub Copilot CLI, then moved to Microsoft 365 Copilot so the whole team could use it.',
+      'I also rebuilt the retention model behind marketing’s lifetime-value work, with maximum likelihood, likelihood-ratio tests and backtests.',
+      'Next: customer and residual lifetime value, with forecast accuracy tracked over time.',
+    ]),
+    tags(['GitHub Copilot CLI', 'Microsoft 365 Copilot', 'Python']),
+    chapter('The documentation agent', 'PNC · built'),
+    b(`<p>Backtesting reports need charts, narrative and the exact model code behind them. The agent’s job is the search: it finds the relevant model code. The tool around it regenerates the charts and text for <strong>about 10 reports</strong>.</p>`),
+    ...list([
+      'Replaced an unreliable vendor tool, and fewer people are needed to produce the documents.',
+      'Presented to about 300 people at a lunch-and-learn.',
+    ]),
+    tags(['Node.js', 'FastAPI', 'GitHub Copilot CLI']),
+    chapter('AirPod Mouse', 'Personal · working prototype'),
+    b(`<p>AirPods motion as an input for agents. Claude Code asks permission, your AirPods read the question aloud, and you nod or shake your head. For bigger questions, a decision model breaks one complex question into a series of simple ones. It has its own volume on this shelf.</p>`),
+    tags(['Claude Code hooks', 'Claude API', 'Python', 'Swift']),
+    chapter('Lexicon’s capture', 'Personal · live'),
+    b(`<p>Not an agent, on purpose. You say a quote or an idea out loud, and one model call transcribes it, finds the source, splits it into notes and links them to what is already there.</p>`),
+    ...list([
+      'Plain rules, not the model, decide when to stop and ask. It asks before creating a source, or when the model is guessing.',
+      'The model may not paraphrase. Undo takes back everything it just saved.',
+      'If one model is slow or fails, the next one starts beside it, and there is a daily cap on calls.',
+    ]),
+    tags(['TypeScript', 'Gemini', 'Next.js']),
+    chapter('What I’ve learned'),
+    ...list([
+      'Give the agent the search and keep the arithmetic in code you can test.',
+      'Ask only when the answer changes what happens next.',
+      'Prototype where you work, then ship where the team already is.',
+      'When a signal is unsure, ask again or fall back to the screen. Don’t guess.',
+    ]),
+  ],
+};
+
+const airpodMouse = {
+  id: 'airpod-mouse',
+  section: 'projects',
+  title: 'AirPod Mouse',
+  subtitle: 'Head motion as agentic input',
+  cloth: '#e9e8e5',
+  foil: '#5d6066',
+  finish: 'lacquer',
+  emblem: 'earbuds',
+  height: 2.3,
+  width: 1.58,
+  thickness: 0.4,
+  spec: {
+    Binding: 'White lacquer, graphite foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'AirPods motion as an input for agents',
+    Needs: 'A Mac and AirPods with motion sensors',
+    Status: 'Working prototype, 2026',
+  },
+  blocks: () => [
+    b(`<h2>AirPod Mouse</h2><p class="lede">AirPods already know how your head moves. That is enough to answer an agent.</p>`),
+    b(`<p>A mouse points at things on a screen. Agents mostly don’t need pointing. They need a yes, a no, or one of a few choices, and they need it while you are away from the keyboard. Here the AirPods read the question aloud and you answer with your head.</p>`),
+    chapter('Four signals'),
+    b(`<div class="entry"><p><strong>Nod</strong></p><p>Yes, or the first option.</p></div>`),
+    b(`<div class="entry"><p><strong>Shake</strong></p><p>No, or the second.</p></div>`),
+    b(`<div class="entry"><p><strong>Tilt left</strong></p><p>The third.</p></div>`),
+    b(`<div class="entry"><p><strong>Tilt right</strong></p><p>The fourth.</p></div>`),
+    b(`<p>Claude Code’s own questions come with two to four options, so four gestures cover them. Calibration takes 45 seconds, once.</p>`),
+    chapter('How it works'),
+    ...list([
+      'A small Swift app streams head motion from the AirPods, up to 50 times a second.',
+      'Python tells the four gestures apart, using your own calibration.',
+      'Hooks in Claude Code send permission prompts and multiple-choice questions to your ears, and bring the answer back.',
+      'If a read is unclear, it asks once more. If it’s still unclear, the normal prompt appears on screen. It never blocks the agent.',
+    ]),
+    chapter('The decision model'),
+    b(`<p>Four gestures can’t answer “what should I do this afternoon?” in one go. So a decision model turns a complex question into a series of simple ones. Claude drafts the possible answers, and a Bayesian engine picks whichever question will narrow them most.</p>`),
+    b(`<p>Each answer counts as evidence, not fact, so a misread costs another question instead of a wrong result. In simulation, choosing among 12 options with gestures read right 80% of the time:</p>`),
+    ...list([
+      'Yes or no only: 93.1% correct, after 13.6 answers on average.',
+      'Four signals: <strong>98.0% correct, after 4.8</strong>.',
+    ]),
+    chapter('Seeing it'),
+    b(`<p>A visualizer on the Mac shows a 3D head copying yours, the gesture it detected, and live graphs of the motion. Camera frames are neither saved nor sent anywhere.</p>`),
+    tags(['Python', 'Swift', 'Claude Code hooks', 'Claude API', 'Bayesian inference', 'JavaScript']),
   ],
 };
 
 const projects = {
   id: 'projects',
-  section: 'work',
+  section: 'projects',
   title: 'Projects',
   subtitle: 'Things I built',
   cloth: '#2f4a3a',
@@ -161,6 +286,15 @@ const projects = {
     b(`<p>A personal knowledge base for learning by recall. Save an idea, a quote or a word, and review it by explaining it back in a few seconds a day. Ideas connect on a map, and a spoken capture files a book quote in one tap.</p>`),
     b(`<p>It’s the source of the notebooks on this shelf. <a href="${LEXICON_APP}" target="_blank" rel="noopener">Try the demo</a>.</p>`),
     tags(['Next.js', 'TypeScript', 'Turso', 'Gemini', 'Vercel']),
+    chapter('Alec Tube', '2026'),
+    b(`<p>YouTube without the pull. Five good videos a day, from channels you choose, and at most three on the go. To start a fourth, finish one or drop one.</p>`),
+    ...list([
+      'Picks come only from your channels, sorted by topic. New ones arrive tomorrow.',
+      'Remembers your place in every video, and syncs between devices with no account.',
+      'Share a link and someone else starts with your channels, then makes the list their own.',
+    ]),
+    b(`<p>The idea comes from Tristan Hume’s YouTube tier list and Andrej Karpathy’s TristanTube. <a href="https://alec-tube.vercel.app" target="_blank" rel="noopener">Watch something</a>.</p>`),
+    tags(['JavaScript', 'YouTube', 'Vercel']),
     chapter('Unsupervised stock trading strategy', 'August 2024'),
     b(`<p>A machine learning strategy that clusters S&amp;P 500 stocks with K-Means and builds portfolios for the maximum Sharpe ratio.</p>`),
     ...list([
@@ -171,17 +305,37 @@ const projects = {
     chapter('Stock sentiment analysis site', 'July 2023'),
     b(`<p>An end-to-end sentiment site built in the Federated Hermes Intern Hackathon, where it took first place.</p>`),
     ...list([
-      'Fine-tuned pre-trained language models to 90% sentiment accuracy.',
+      'Scores how the news talks about a stock, as it is published.',
       'Real-time news through NewsAPI and a Streamlit interface.',
     ]),
-    tags(['Python', 'NLP', 'Streamlit', 'NewsAPI']),
+    tags(['Python', 'Streamlit', 'NewsAPI']),
     chapter('This bookshelf', '2026'),
-    b(`<p>The site you’re reading. A Three.js shelf with cloth covers drawn in code, page turns, and notebooks fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.</p>`),
+    b(`<p>The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.</p>`),
     tags(['Three.js', 'JavaScript', 'CSS']),
   ],
 };
 
-export const STATIC_BOOKS = [about, avanade, federated, pnc, projects];
+export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, airpodMouse, projects];
+
+/* ---------- The paperbacks from home, for company ---------- */
+
+const home = (title, byline, cloth, foil, thickness, height, width, sans) => ({
+  id: `home-${title}`, section: 'library', title, byline, cloth, foil, thickness, height, width, sans, finish: 'jacket',
+});
+export const LIBRARY = [
+  [
+    home('Superforecasting', 'Tetlock & Gardner', '#e8e2d2', '#b3642a', 0.27, 2.12, 1.42, true),
+    home('A Briefer History of Time', 'Stephen Hawking', '#17181c', '#eceae4', 0.2, 2.42, 1.6, true),
+    home('Cicero', 'Anthony Everitt', '#2b1f2e', '#d9b98a', 0.33, 2.1, 1.4),
+    home('Ego Is the Enemy', 'Ryan Holiday', '#1f3f63', '#f1efe8', 0.25, 2.0, 1.36, true),
+  ],
+  [
+    home('A Calendar of Wisdom', 'Leo Tolstoy', '#4f9c9a', '#1f2a2c', 0.36, 2.25, 1.42),
+    home('Shakespeare: The Invention of the Human', 'Harold Bloom', '#b9ad99', '#5a231c', 0.46, 2.28, 1.52),
+    home('The Laws of Human Nature', 'Robert Greene', '#b5171c', '#f3ece0', 0.6, 2.36, 1.6),
+    home('Napoleon: A Life', 'Andrew Roberts', '#1c1517', '#e6d3b0', 0.56, 2.2, 1.46),
+  ],
+];
 
 /* ---------- Built from Lexicon ---------- */
 

@@ -1,15 +1,40 @@
 # alecconti.github.io
 
-A bookshelf. Work is bound as books, and the notebooks show what I'm learning, printed live from [Lexicon](https://github.com/alecconti/Lexicon).
+My room, in the browser. The red tower holds the site: work, agents and projects are bound as books, and the notebooks show what I'm learning, printed live from [Lexicon](https://github.com/alecconti/Lexicon).
 
-- `js/books.js`: every book. Internships, Projects and About are written here. Field Notes, Commonplace (quotes), A Private Lexicon (words) and the Reading / Finished books are built from Lexicon's public feed (`/api/public/shelf`) each time someone visits.
-- `js/main.js`: the Three.js shelf (scrolling, hover, pulling a book out and opening it).
-- `js/reader.js`: page layout and page turns.
-- `js/textures.js`: cloth, foil and paper drawn on canvases.
-- `js/vendor/three.module.min.js`: Three.js r170, kept here so the site does not depend on a CDN.
+Run it with `python3 -m http.server 8000` and open http://localhost:8000. There is no build step.
 
-To add a book by hand, add an entry to `STATIC_BOOKS` in `js/books.js`. The PNC book is a placeholder there.
+## Moving around
 
-In Lexicon, mark a book Reading or Finished on its source page to move it between shelves. Tag anything `Private` to keep it off the site.
+Drag to move, scroll or pinch to zoom, shift-drag to look round, arrow keys to walk, Esc to step back. Click a book to open it, or anything on the wall to go and see it. The cactus is best left alone.
 
-Run locally with `python3 -m http.server 8000` and open http://localhost:8000.
+## The light
+
+Three versions share one room. Try them with `?look=morning`, `?look=lamplight` or `?look=night`. The one visitors get is the default in `chooseLook()`, at the end of `js/looks.js`.
+
+## Changing what the books say
+
+The words live in `js/books.js`. To add a book, add an entry to `STATIC_BOOKS`. Then run
+
+    node tools/build-text.mjs
+
+which rewrites the plain versions of the site: `read.html` for people, `llms.txt` for agents, and `sitemap.xml`.
+
+Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books come from Lexicon's public feed on every visit. In Lexicon, mark a book Reading or Finished on its source page to move it between shelves, and tag anything `Private` to keep it off the site. The paperbacks at the bottom are `LIBRARY`, the ones from my shelf at home. They don't open.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `js/main.js` | The shelf, the camera, and everything you can touch |
+| `js/room.js` | Walls, door, window, rug, tower, cactus, ficus and pictures |
+| `js/briefcase.js` | The briefcase |
+| `js/studio.js` | Light, shadows, materials, and the slow exposure when nothing moves |
+| `js/geometry.js`, `js/textures.js` | How a book is built and stamped; cloth, oak, plaster and paper |
+| `js/pictures.js`, `img/` | What hangs on the wall, with sources in `img/README.md` |
+| `js/reader.js` | Page layout and page turns |
+| `js/topple.js` | What happens if you don't leave the cactus alone |
+| `js/visits.js` | Google Analytics, only on the live site |
+| `js/vendor/` | Three.js r170 and cannon-es 0.20, kept here so the site doesn't depend on a CDN |
+
+Without WebGL, the shelf becomes a row of flat spines that open the same way.
