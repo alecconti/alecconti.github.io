@@ -8,6 +8,7 @@ import { plantFicus } from './ficus.js';
 import { plankGeometry } from './geometry.js';
 import { greeting, hang, noteLabel, picture } from './pictures.js';
 import { ELSEWHERE } from './studio.js';
+import { shelfCard } from './textures.js';
 
 export const LEFT = -19.6;
 export const RIGHT = 14.8;
@@ -176,6 +177,11 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   for (const y of tower.plates) {
     put(plankGeometry(2.06, 1.75, 0.035, 0.012), steel, 0, y, TOWER_Z - 0.05, shelf);
     put(new THREE.BoxGeometry(0.98, 0.3, 0.03), steel, 0, y - 0.17, TOWER_Z - 0.83, shelf);
+  }
+  for (const { y, text } of tower.cards) {
+    // a card in the edge of the shelf, the way bookshops do it
+    const card = shelfCard(text);
+    put(new THREE.BoxGeometry(2.3, 2.3 / card.aspect, 0.012), material('print', { map: card.texture, roughness: 0.85 }, { uCanvas: { value: 0 } }), 0, y - 1.15 / card.aspect - 0.07, TOWER_Z + 0.93, shelf);
   }
   feel('tower', new THREE.BoxGeometry(1.06, tower.top, 0.42), 0, tower.top / 2, TOWER_Z - 1.05, shelf);
   feel('tower', new THREE.BoxGeometry(3.5, 0.42, 3.5), 0, 0.21, TOWER_Z + 0.1, shelf);

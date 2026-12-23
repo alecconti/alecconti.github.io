@@ -21,10 +21,10 @@ function track(ctx, px) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`;
 }
 
-function fit(ctx, text, style, size, maxWidth, tracking = 0) {
+function fit(ctx, text, style, size, maxWidth, tracking = 0, face = SERIF) {
   let s = size;
   for (; s > 10; s -= 1) {
-    ctx.font = `${style} ${s}px ${SERIF}`;
+    ctx.font = `${style} ${s}px ${face}`;
     track(ctx, s * tracking);
     if (ctx.measureText(text).width <= maxWidth) break;
   }
@@ -74,6 +74,18 @@ const EMBLEMS = {
       ctx.globalCompositeOperation = 'source-over';
       ctx.restore();
     }
+  },
+  /** A corner of a when-are-you-free grid: the times that work are filled in. */
+  grid(ctx, x, y, s) {
+    const cell = s * 0.5;
+    const line = s * 0.045;
+    ctx.lineWidth = line;
+    ['010', '111', '010'].forEach((row, j) => [...row].forEach((free, i) => {
+      const inset = free === '1' ? 0 : line / 2;
+      ctx.beginPath();
+      ctx.roundRect(x + (i - 1) * s * 0.64 - cell / 2 + inset, y + (j - 1) * s * 0.64 - cell / 2 + inset, cell - inset * 2, cell - inset * 2, s * 0.09);
+      free === '1' ? ctx.fill() : ctx.stroke();
+    }));
   },
   mark(ctx, x, y, s) {
     ctx.lineWidth = s * 0.07;
@@ -173,6 +185,213 @@ export function printedSpine(book, length, renderer) {
   ctx.ellipse(T / 2, H * 0.955, Math.min(T * 0.16, 15), Math.min(T * 0.2, 20), 0, 0, 7);
   ctx.fill();
   return stamp(c, renderer);
+}
+
+/* ---------- Printed paperbacks: a picture in colour, front and spine ---------- */
+
+const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+/** The same picture every time: a small seeded random. */
+const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+/** Summer clouds, worked out at a third of the size: they are soft anyway. */
+function sky(ctx, w, h) {
+  const [cw, ch] = [Math.ceil(w / 3), Math.ceil(h / 3)];
+  const small = document.createElement('canvas');
+  small.width = cw;
+  small.height = ch;
+  const pen = small.getContext('2d');
+  const img = pen.createImageData(cw, ch);
+  const rand = dice(1996);
+  const grid = Float32Array.from({ length: 4096 }, rand);
+  const at = (x, y) => grid[((y & 63) << 6) | (x & 63)];
+  const noise = (x, y) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    let [f, g] = [x - i, y - j];
+    f *= f * (3 - 2 * f);
+    g *= g * (3 - 2 * g);
+    return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+  };
+  const cloud = (x, y) => {
+    let [s, a] = [0, 0.5];
+    for (let o = 0; o < 6; o++, x = x * 2.03 + 11, y = y * 2.03 + 7, a /= 2) s += a * noise(x, y);
+    return s;
+  };
+  const ease = (a, b, t) => (t = Math.max(0, Math.min(1, (t - a) / (b - a)))) * t * (3 - 2 * t);
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const [u, v] = [(x / 385) * 5.2 + 3, (y / 385) * 7.4 + 1];
+      const d = cloud(u, v);
+      const cover = ease(0.47, 0.66, d);
+      const shade = ease(-0.06, 0.12, d - cloud(u + 0.12, v - 0.3)) * 0.75 + 0.25; // lit from above
+      const deep = y / ch;
+      const blue = [38 + deep * 62, 116 + deep * 50, 196 + deep * 22];
+      const white = [196 + shade * 58, 210 + shade * 44, 228 + shade * 26];
+      const k = (y * cw + x) * 4;
+      for (let c = 0; c < 3; c++) img.data[k + c] = blue[c] + (white[c] - blue[c]) * cover;
+      img.data[k + 3] = 255;
+    }
+  }
+  pen.putImageData(img, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, w, h);
+}
+
+/** A loose bunch of violets: leaves underneath, flowers crowding the middle. */
+function violets(ctx, cx, cy, r, count) {
+  const rand = dice(1878);
+  const spot = (reach) => {
+    const a = rand() * Math.PI * 2;
+    const d = Math.sqrt(rand()) * reach;
+    return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, a];
+  };
+  const inks = ['#6f4fa3', '#8a68bd', '#5a3b8c', '#a083cf', '#7b52a8'];
+  ctx.lineWidth = r * 0.018;
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * Math.PI * 2 + rand() * 0.3;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.64);
+    ctx.rotate(a + Math.PI / 2 + (rand() - 0.5) * 0.7);
+    const s = r * (0.3 + rand() * 0.12);
+    ctx.fillStyle = ['#2f5136', '#3f6844', '#26432d'][i % 3];
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.15);
+    ctx.bezierCurveTo(s * 0.9, -s * 0.5, s * 0.95, s * 0.6, s * 0.12, s * 0.7);
+    ctx.lineTo(0, s * 0.45);
+    ctx.lineTo(-s * 0.12, s * 0.7);
+    ctx.bezierCurveTo(-s * 0.95, s * 0.6, -s * 0.9, -s * 0.5, 0, -s * 1.15);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(190, 212, 170, .35)';
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.45);
+    ctx.lineTo(0, -s * 0.95);
+    for (const [y, x] of [[0.1, 0.5], [-0.3, 0.42]]) for (const side of [-1, 1]) {
+      ctx.moveTo(0, s * (y + 0.2));
+      ctx.lineTo(side * s * x, s * (y - 0.15));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < count; i++) {
+    const [x, y] = spot(r * 0.78 * (1 - (i / count) * 0.35));
+    const s = r * (0.13 + rand() * 0.05);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((rand() - 0.5) * 1.5);
+    ctx.shadowColor = 'rgba(25, 10, 35, .55)';
+    ctx.shadowBlur = s * 0.5;
+    ctx.fillStyle = inks[i % inks.length];
+    // two petals up, two to the sides, a broad one below
+    for (const [turn, long, wide] of [[-0.42, 1, 0.5], [0.42, 1, 0.5], [-1.5, 0.9, 0.42], [1.5, 0.9, 0.42], [Math.PI, 1.05, 0.62]]) {
+      ctx.save();
+      ctx.rotate(turn);
+      ctx.beginPath();
+      ctx.ellipse(0, -s * long * 0.55, s * wide, s * long * 0.6, 0, 0, 7);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(45, 20, 75, .6)';
+    ctx.beginPath();
+    for (const lean of [-0.22, 0, 0.22]) {
+      ctx.moveTo(0, s * 0.12);
+      ctx.lineTo(s * lean * 1.4, s * 0.75);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#f0c84a';
+    ctx.beginPath();
+    ctx.arc(0, s * 0.06, s * 0.15, 0, 7);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+const COVERS = {
+  sky: {
+    ground: sky,
+    front(ctx, w, h, book) {
+      const mid = w * 0.525;
+      const words = book.title.toUpperCase().split(' ');
+      const size = Math.min(...words.map((t) => fit(ctx, t, 800, Math.round(w * 0.3), w * 0.78, -0.02, SANS)));
+      ctx.font = `800 ${size}px ${SANS}`;
+      track(ctx, -size * 0.02);
+      words.forEach((t, i) => ctx.fillText(t, mid, h * 0.2 + i * size * 0.98));
+      fit(ctx, 'a novel', 'italic 400', Math.round(w * 0.075), w * 0.5);
+      ctx.fillText('a novel', mid, h * 0.2 + size * 1.62);
+      fit(ctx, book.byline, 700, Math.round(w * 0.09), w * 0.78, 0, SANS);
+      ctx.fillText(book.byline, mid, h * 0.92);
+    },
+  },
+  violets: {
+    ground(ctx, w, h) {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#5b3960');
+      g.addColorStop(1, '#3a2140');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    },
+    front(ctx, w, h, book) {
+      const mid = w * 0.525;
+      violets(ctx, mid, h * 0.65, w * 0.4, 64);
+      ctx.fillStyle = book.foil;
+      fit(ctx, book.byline.toUpperCase(), 500, Math.round(w * 0.06), w * 0.7, 0.16);
+      ctx.fillText(book.byline.toUpperCase(), mid, h * 0.1);
+      book.title.split(' ').forEach((t, i) => {
+        fit(ctx, t, 500, Math.round(w * 0.2), w * 0.8, -0.015);
+        ctx.fillText(t, mid, h * (0.21 + i * 0.115));
+      });
+    },
+  },
+};
+
+/** The front and the spine of one of the favorites. */
+export function paperbackArt(book, length, renderer) {
+  const PX = 420;
+  const design = COVERS[book.cover];
+  const page = (w, h, draw) => {
+    const [c, ctx] = canvas(w * PX, h * PX);
+    design.ground(ctx, c.width, c.height);
+    ctx.fillStyle = book.foil;
+    ctx.textAlign = 'center';
+    draw(ctx, c.width, c.height);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  };
+  return {
+    front: page(book.width, book.height, (ctx, w, h) => design.front(ctx, w, h, book)),
+    spine: page(length, book.height, (ctx, w, h) => {
+      const face = book.cover === 'sky' ? SANS : SERIF;
+      const bold = book.cover === 'sky';
+      const title = bold ? book.title.toUpperCase() : book.title;
+      ctx.translate(w / 2, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      fit(ctx, title, bold ? 800 : 500, Math.round(w * 0.5), h * (bold ? 0.56 : 0.54), bold ? 0 : 0.01, face);
+      ctx.fillText(title, h * 0.05, w * 0.03);
+      ctx.textAlign = 'right';
+      fit(ctx, book.byline, bold ? 700 : 'italic 400', Math.round(w * 0.27), h * 0.31, 0, face);
+      ctx.fillText(book.byline, h * 0.95, w * 0.03);
+    }),
+  };
+}
+
+/** A printed card for the edge of a shelf. */
+export function shelfCard(text) {
+  const [c, ctx] = canvas(1000, 200);
+  ctx.fillStyle = '#f6efdf';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = ctx.strokeStyle = '#2b2622';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  fit(ctx, text, 500, 112, 940);
+  ctx.fillText(text, 500, 106);
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return { texture, aspect: 5 };
 }
 
 export function headbandTexture(a, b) {
