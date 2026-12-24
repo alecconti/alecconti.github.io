@@ -301,7 +301,7 @@ function titlePage(book) {
     <div class="title-block">
       <h1>${esc(book.title)}</h1>
       ${book.subtitle ? `<p class="subtitle">${esc(book.subtitle)}</p>` : ''}
-      ${book.title === 'J. Alec Conti' ? '' : `<p class="by">${esc(book.byline || 'J. Alec Conti')}</p>`}
+      ${book.title === 'J. Alec Conti' || book.byline === book.subtitle ? '' : `<p class="by">${esc(book.byline || 'J. Alec Conti')}</p>`}
     </div>
-    <p class="press">${book.byline ? 'Notes by J. Alec Conti' : 'alecconti.vercel.app'}</p>`;
+    <p class="press">${esc(book.press || (book.byline ? 'Notes by J. Alec Conti' : 'alecconti.vercel.app'))}</p>`;
 }

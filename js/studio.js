@@ -212,10 +212,10 @@ const SURFACE = {
       uniform vec4 uArt; // origin u, origin v, 1/width, 1/height
       uniform vec3 uFoil, uEnd;
       uniform vec3 uSize;
-      uniform float uGloss, uHasArt, uShine;
+      uniform float uGloss, uHasArt, uShine, uPrint; // uPrint: the art is a picture in colour, not foil
       float art(vec2 f, float bias) {
         vec2 q = (f - uArt.xy) * uArt.zw;
-        if (uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
+        if (uPrint > 0.5 || uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
         return texture2D(tArt, q, bias).r;
       }
       float gFoil = 0.0, gGroove = 0.0, gEnd = 0.0; vec3 gWeave;`,
@@ -226,6 +226,7 @@ const SURFACE = {
       if (vPart > 0.5 && vPart < 1.5 && uSize.z > 0.5) gGroove = 0.5 - 0.5 * cos(6.2831853 * clamp(vFlat.x / ${JOINT.toFixed(3)}, 0.0, 1.0));
       vec3 dyed = diffuseColor.rgb * mix(0.80, 1.16, gWeave.g) * mix(0.62, 1.12, gWeave.r) * mix(0.96, 1.05, gWeave.b);
       diffuseColor.rgb = mix(dyed, diffuseColor.rgb, uGloss);
+      if (uPrint > 0.5 && vPart > 0.5 && vPart < 1.5) diffuseColor.rgb = texture2D(tArt, clamp((vFlat - uArt.xy) * uArt.zw, 0.003, 0.997), -0.6).rgb;
       // stamping leaves the odd thread uncovered
       float wornOff = smoothstep(0.03, 0.2, gWeave.r + gWeave.b * 0.2);
       gFoil *= mix(mix(0.72, 1.0, wornOff), 1.0, uGloss);

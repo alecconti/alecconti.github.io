@@ -6,7 +6,7 @@ import { createMischief } from './mischief.js';
 import { Reader } from './reader.js';
 import { FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
 import { ELSEWHERE, createStudio } from './studio.js';
-import { coverArt, headbandTexture, printedSpine, spineArt } from './textures.js';
+import { coverArt, headbandTexture, paperbackArt, printedSpine, spineArt } from './textures.js';
 import { opened } from './visits.js';
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -163,16 +163,19 @@ async function main() {
     group('work'),
     group('notebooks'),
     group('reading', 'read').slice(0, 7),
+    group('favorites'),
     ...LIBRARY,
   ].filter((row) => row.length);
   let y = 0.42;
   const plates = [];
+  const cards = []; // what is written on the edge of a shelf
   const slots = [];
   shelves.slice().reverse().forEach((shelf, i) => {
     if (i) {
       y += 0.72;
       plates.push(y);
     }
+    if (shelf[0].section === 'favorites') cards.push({ y, text: SECTIONS.favorites });
     for (const book of shelf.slice().reverse()) {
       slots.push({ book, y: y + book.thickness / 2 });
       y += book.thickness + 0.004;
@@ -180,7 +183,7 @@ async function main() {
   });
   y += 0.72;
   plates.push(y);
-  const tower = { group: new THREE.Group(), top: y, plates };
+  const tower = { group: new THREE.Group(), top: y, plates, cards };
   const narrow = stage.clientWidth / stage.clientHeight < 0.9;
   const room = buildRoom(studio, look, tower, { narrow, calm: reduceMotion });
 
@@ -207,16 +210,18 @@ async function main() {
         uSelf, uFoil: foil, uEnd: end, uGloss: gloss, uShine, uSize,
         tArt: tArt ? { value: tArt } : none,
         uHasArt: { value: tArt ? 1 : 0 },
+        uPrint: { value: book.cover && tArt ? 1 : 0 },
         uArt: { value: new THREE.Vector4(...(art ?? [0, 0, 1, 1])) },
       });
     const plain = cloth(null, null, size);
+    const printed = book.cover && paperbackArt(book, back.length, studio.renderer);
     const mats = {
-      front: own ? cloth(coverArt(book, studio.renderer), [0, 0, 1 / W, 1 / H], size) : plain,
+      front: own ? cloth(printed ? printed.front : coverArt(book, studio.renderer), [0, 0, 1 / W, 1 / H], size) : plain,
       back: plain,
-      spine: cloth((own ? spineArt : printedSpine)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
+      spine: cloth(printed ? printed.spine : (own ? spineArt : printedSpine)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
       pages: material('pages', { color: own ? '#efe6d3' : '#e6dac0', roughness: 0.93 }, { uSelf, uSize: { value: vec(W, H, T) } }),
     };
-    if (own) mats.band = material('plain', { map: headbandTexture(book.foil, book.finish ? '#c9c9c6' : '#f0e7d4'), roughness: 0.6 }, { uSelf });
+    if (own && !printed) mats.band = material('plain', { map: headbandTexture(book.foil, book.finish ? '#c9c9c6' : '#f0e7d4'), roughness: 0.6 }, { uSelf });
 
     const g = new THREE.Group();
     const hold = new THREE.Group(); // origin on the hinge line
@@ -233,7 +238,7 @@ async function main() {
     add(hold, boardGeometry(W, H, true), mats.back).position.z = -T / 2 + BOARD / 2;
     add(hold, back.geometry, mats.spine);
     add(hold, pagesGeometry(W, H, T), mats.pages);
-    if (own) for (const s of [1, -1]) add(hold, headbandGeometry(T), mats.band).position.y = s * (H / 2 - SQUARE + 0.004);
+    if (mats.band) for (const s of [1, -1]) add(hold, headbandGeometry(T), mats.band).position.y = s * (H / 2 - SQUARE + 0.004);
     const hinge = new THREE.Group();
     hinge.position.z = T / 2 - BOARD / 2;
     add(hinge, boardGeometry(W, H, false), mats.front);
@@ -247,6 +252,7 @@ async function main() {
     // nobody stacks books perfectly square
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, (rand() - 0.5) * (own ? 0.07 : 0.13)).multiply(FLAT);
     const at = vec((rand() - 0.5) * 0.16, y, TOWER_Z + 0.86 - W / 2 - b + (rand() - 0.5) * 0.1);
+    if (printed) at.z = Math.max(at.z, TOWER_Z - 0.82 + W / 2); // too deep for the shelf, so it sticks out
     g.position.copy(at);
     g.quaternion.copy(turn);
     // a simple box to feel for with the pointer
@@ -294,7 +300,7 @@ async function main() {
     },
     shelf: () => {
       if (!mischief.standing) return VIEWS.room();
-      const ownFloor = Math.min(...states.filter((s) => s.own).map((s) => s.shelf.at.y)) - 0.5;
+      const ownFloor = Math.min(...states.filter((s) => s.own).map((s) => s.shelf.at.y)) - 1;
       const h = tower.top + 0.3 - ownFloor;
       return { x: portrait() ? 0.25 : 0.4, y: ownFloor + h / 2, z: TOWER_Z + 0.8, az: 0.2, el: 0.13, d: fit(3.6, h * 1.14) };
     },
@@ -524,7 +530,7 @@ async function main() {
     hovered = key;
     stage.style.cursor = key ? 'pointer' : 'grab';
     if (telling) return;
-    if (s) caption2(s.book.title, s.own ? s.book.subtitle : `${s.book.byline} · from my shelf at home`);
+    if (s) caption2(s.book.title, s.book.press ? `${s.book.byline} · one of my favorite books ever` : s.own ? s.book.subtitle : `${s.book.byline} · from my shelf at home`);
     else if (thing) caption2(...SAY[thing]);
     else hush();
   }
