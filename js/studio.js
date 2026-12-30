@@ -213,10 +213,10 @@ const SURFACE = {
       uniform vec4 uArt; // origin u, origin v, 1/width, 1/height
       uniform vec3 uFoil, uEnd;
       uniform vec3 uSize;
-      uniform float uGloss, uHasArt, uShine;
+      uniform float uGloss, uHasArt, uShine, uPrint; // uPrint: the art is a picture in colour, not foil
       float art(vec2 f, float bias) {
         vec2 q = (f - uArt.xy) * uArt.zw;
-        if (uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
+        if (uPrint > 0.5 || uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
         return texture2D(tArt, q, bias).r;
       }
       float gFoil = 0.0, gGroove = 0.0, gEnd = 0.0; vec3 gWeave;`,
@@ -227,6 +227,7 @@ const SURFACE = {
       if (vPart > 0.5 && vPart < 1.5 && uSize.z > 0.5) gGroove = 0.5 - 0.5 * cos(6.2831853 * clamp(vFlat.x / ${JOINT.toFixed(3)}, 0.0, 1.0));
       vec3 dyed = diffuseColor.rgb * mix(0.80, 1.16, gWeave.g) * mix(0.62, 1.12, gWeave.r) * mix(0.96, 1.05, gWeave.b);
       diffuseColor.rgb = mix(dyed, diffuseColor.rgb, uGloss);
+      if (uPrint > 0.5 && vPart > 0.5 && vPart < 1.5) diffuseColor.rgb = texture2D(tArt, clamp((vFlat - uArt.xy) * uArt.zw, 0.003, 0.997), -0.6).rgb;
       // stamping leaves the odd thread uncovered
       float wornOff = smoothstep(0.03, 0.2, gWeave.r + gWeave.b * 0.2);
       gFoil *= mix(mix(0.72, 1.0, wornOff), 1.0, uGloss);
@@ -698,27 +699,33 @@ export function createStudio(stage, look) {
   };
 
   /* Pixels drawn per point on the screen: as many as it has, or as many as this
-     machine can keep up with, which is fewer while things move. */
+     machine can keep up with, which is fewer while things move. Only the film
+     changes size: resizing the canvas itself can flicker. */
   const sharpest = Math.min(devicePixelRatio || 1, 2);
-  const coarsest = Math.min(sharpest, 0.65);
+  const coarsest = Math.min(sharpest, coarse ? 1 : 0.65);
   let ratio = sharpest;
   let moving = sharpest;
   let resting = sharpest;
   let size = [4, 4];
+  renderer.setPixelRatio(sharpest);
   function resize(w, h) {
     size = [w, h];
-    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
+    defocus.uniforms.uAspect.value = w / h;
+    load();
+  }
+  /** Puts film of the right size in the camera. */
+  function load() {
+    const [w, h] = size;
     const [W, H] = [Math.round(w * ratio), Math.round(h * ratio)];
     for (const rt of [frameRT, sum, sumNext]) rt.setSize(W, H);
     room?.setSize(W, H);
-    defocus.uniforms.uAspect.value = w / h;
     still = 0;
   }
   function draw(at) {
     if (Math.abs(at - ratio) < 0.01) return;
     ratio = at;
-    resize(...size);
+    load();
   }
 
   let still = 0;
@@ -727,6 +734,8 @@ export function createStudio(stage, look) {
   let last = 0;
   let pace = 16;
   let slow = 0;
+  let trial = null; // how fast it went before we started drawing less
+  let usual = 0; // ms a frame takes here however little is drawn: a phone saving power shows only 30 a second
   /** Finds out how much this machine can draw, from how long it has been taking. */
   function keepUp(now, moved) {
     if (moved !== wasMoving) last = slow = 0;
@@ -736,8 +745,19 @@ export function createStudio(stage, look) {
     if (moved) {
       if (!ms) return;
       pace += (ms - pace) * 0.15;
-      slow = ms > 26 ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
-      if (slow < 14 || moving === coarsest) return;
+      slow = ms > Math.max(26, usual * 1.3) ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
+      if (slow < 14) return;
+      trial ??= { pace, moving };
+      if (moving < trial.moving * 0.72 && pace > trial.pace * 0.85) {
+        // half the pixels and no faster, so it isn't the drawing
+        usual = pace;
+        moving = trial.moving;
+        trial = null;
+        draw(moving);
+        last = slow = 0;
+        return;
+      }
+      if (moving === coarsest) return;
       moving = Math.max(coarsest, moving * Math.min(0.85, Math.sqrt(22 / pace)));
       draw(moving);
     } else if (!rested) {
@@ -829,6 +849,9 @@ export function createStudio(stage, look) {
     boxData[(MAX_BOXES + i) * 4 + 3] = 0;
     boxes.needsUpdate = true;
   }
+
+  blit(defocus, frameRT); // prepared now, or the first book to be opened would stick
+  renderer.setRenderTarget(null);
 
   const studio = {
     renderer, scene, camera, material, shared, resize, render, setBox, clearBox, glass,

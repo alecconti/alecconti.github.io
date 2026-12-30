@@ -22,8 +22,8 @@ function pin() {
   if (!zoomed() && Math.abs(scrollY - screenFill.bleed) > 0.5) scrollTo({ top: screenFill.bleed, behavior: 'instant' });
 }
 
-/** Starts filling the screen, and calls `changed` whenever the window does. */
-export function fillScreen(changed) {
+/** Starts filling the screen, and keeps it filled as the window changes. */
+export function fillScreen() {
   if (!wanted) return;
   const lay = () => {
     if (zoomed()) return; // somebody is looking closer, and the window hasn't changed
@@ -31,7 +31,6 @@ export function fillScreen(changed) {
     root.style.setProperty('--bleed', `${screenFill.bleed}px`);
     root.style.setProperty('--window', `${innerHeight}px`);
     pin();
-    changed();
   };
   history.scrollRestoration = 'manual';
   root.classList.add('behind-bars');

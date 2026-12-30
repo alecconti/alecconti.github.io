@@ -14,7 +14,7 @@
   --ease: cubic-bezier(.23, 1, .32, 1);
   --foot: max(22px, env(safe-area-inset-bottom));
   --head: max(18px, env(safe-area-inset-top));
-  --side: max(16px, 2.2vw);
+  --side: max(16px, 2.2vw, env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
 
@@ -27,6 +27,7 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+html { overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; } /* two quick taps are two taps, not a zoom */
 
 body {
   margin: 0; overflow: hidden; overscroll-behavior: none;
@@ -38,6 +39,7 @@ body {
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
+button, .links a { user-select: none; -webkit-user-select: none; }
 button svg { display: block; margin: auto; }
 
 .sr-only {
@@ -95,7 +97,7 @@ body.ready #stage { opacity: 1; }
   display: flex; align-items: center; gap: 10px; transition: opacity .4s;
 }
 .controls { display: flex; gap: 2px; padding: 4px; }
-.controls button, .reader-bar button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.controls button, .reader-bar button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .controls button, .reader-bar button, #tidy, .close { cursor: pointer; }
 .controls button, .reader-bar button, .links a { transition: background-color 300ms, opacity 200ms; border-radius: 99px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :is(.controls button, .reader-bar button:not(:disabled), .links a):active { background: rgba(255, 255, 255, .34); transition-duration: 60ms; }
@@ -160,8 +162,9 @@ body.no-webgl.reading :is(.sr-only, #book-list) { opacity: 0; pointer-events: no
 
 /* The paper sits exactly over the book held in the room, and is lit from the
    same window: brighter toward the light, falling away into the gutter. */
-.spread { position: absolute; perspective: 2400px; opacity: 0; transition: opacity .28s ease; }
-#reader.shown .spread { opacity: 1; }
+.spread { position: absolute; perspective: 2400px; }
+#reader :is(.spread, .reader-bar, .close) { opacity: 0; transition: opacity .14s ease, scale 420ms var(--swell); }
+#reader.shown :is(.spread, .reader-bar, .close) { opacity: 1; transition-duration: .28s, 420ms; }
 
 .page {
   position: absolute; top: 0; width: var(--pw); height: 100%; overflow: hidden;
@@ -289,7 +292,7 @@ body.no-webgl.reading :is(.sr-only, #book-list) { opacity: 0; pointer-events: no
   :root[data-look="night"] { --glass: #2f2722; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #caption, .spread { transition-duration: 1ms; }
+  #caption, #reader :is(.spread, .reader-bar, .close) { transition-duration: 1ms; }
   :is(.links, .controls, #tidy, .close, .reader-bar) { transition: none; }
   :is(.links, .controls, .reader-bar):has(:active), :is(#tidy, .close):active { scale: none; }
 }

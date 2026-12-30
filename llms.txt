@@ -185,6 +185,54 @@ A global leader in active, responsible investment across equity, fixed income, m
 
 Python, SQL, Azure Databricks, NewsAPI
 
+## Let’s Meet: A time that works for everyone
+
+https://alecconti.vercel.app/#lets-meet
+
+### Let’s Meet
+
+A simpler when2meet for friends, built for phones. Send one link, and see when everyone is free.
+
+There are no accounts and nothing to install. [Plan something](https://lets-meet-wine.vercel.app).
+
+### Three steps
+
+- **Ask**: Name the plan, tap the dates that could work, and send the link.
+- **Paint**: Everyone types their name and drags over the times they’re free.
+- **Meet**: The page shows the best time, and who can make it.
+
+It works for a dinner, where you need a day and a time, or for a trip, where you only need the days.
+
+### Painting
+
+- There are two brushes: **Free** and **If needed**. Anything left blank means you can’t.
+- Drag across several days at once. Start on a time you’ve already marked, and the same stroke clears it.
+- On a phone, a finger on the grid paints. There’s room on both sides for a thumb to scroll.
+- Answers save as you go. If the connection drops, it keeps trying while the page is open.
+
+### What “best” means
+
+The best time is the one the most people can make **from start to finish**. For a two-hour dinner, being free for the first half hour doesn’t count.
+
+- Ties go to the time with the fewest “if needed” answers, then to the longest opening, then to the soonest.
+- It also names who can’t come, and offers up to two other times.
+- Tap any square to see who is free then.
+
+### Small things
+
+- The link’s preview in a group chat is a picture of the possible days. Once there’s a best time, a new preview shows that instead.
+- Whoever made the plan can add days later. People who already answered are asked only about the new ones, and until they reply they count as “no reply”, not “can’t”.
+- If you’re in another time zone, your own time appears in brackets beside the plan’s.
+- An evening can run until 2 AM and still belong to the day it started.
+
+### How it’s built
+
+- A Next.js app on Vercel, with a Postgres database.
+- Each half hour is stored as a single number, the day and the time together.
+- The link is the only key. It’s random and hidden from search engines, but anyone who has it can answer, or change an answer. That suits friends, not secrets.
+
+Next.js, React, TypeScript, Postgres, Vercel
+
 ## AirPod Mouse: Head motion as agentic input
 
 https://alecconti.vercel.app/#airpod-mouse
@@ -287,6 +335,34 @@ Python, Streamlit, NewsAPI
 The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.
 
 Three.js, JavaScript, CSS
+
+## Anna Karenina: Leo Tolstoy
+
+https://alecconti.vercel.app/#anna-karenina
+
+### Anna Karenina
+
+Leo Tolstoy
+
+One of my favorite books ever.
+
+#### How it opens
+
+Happy families are all alike; every unhappy family is unhappy in its own way.
+
+## Infinite Jest: David Foster Wallace
+
+https://alecconti.vercel.app/#infinite-jest
+
+### Infinite Jest
+
+David Foster Wallace
+
+One of my favorite books ever.
+
+#### How it opens
+
+I am seated in an office, surrounded by heads and bodies.
 
 ## Notebooks
 
