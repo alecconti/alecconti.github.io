@@ -156,7 +156,7 @@ A consulting firm that builds on Microsoft software, started by Accenture and Mi
 
 ### What I did
 
-- Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p). **Precision and recall both improved**, which matters because it’s easy to raise one by giving up the other.
+- Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p).
 
 ### Tools
 
@@ -262,7 +262,7 @@ JavaScript, YouTube, Vercel
 
 August 2024
 
-Groups S&P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.
+I built this by following a YouTube tutorial. It groups S&P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.
 
 Python, scikit-learn, Pandas, NumPy, PyPortfolioOpt, Matplotlib
 

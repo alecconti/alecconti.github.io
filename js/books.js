@@ -104,7 +104,7 @@ const avanade = internship({
   location: 'Philadelphia',
   blurb: 'A consulting firm that builds on Microsoft software, started by Accenture and Microsoft.',
   did: [
-    'Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p). <strong>Precision and recall both improved</strong>, which matters because it’s easy to raise one by giving up the other.',
+    'Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p).',
   ],
   tools: ['Prompt design', 'Few-shot evaluation', 'LLM classification'],
   cloth: '#5a6b3c',
@@ -299,7 +299,7 @@ const projects = {
     b(`<p>The idea comes from Tristan Hume’s YouTube tier list and Andrej Karpathy’s TristanTube. <a href="https://alec-tube.vercel.app" target="_blank" rel="noopener">Watch something</a>.</p>`),
     tags(['JavaScript', 'YouTube', 'Vercel']),
     chapter('Unsupervised stock trading strategy', 'August 2024'),
-    b(`<p>Groups S&amp;P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.</p>`),
+    b(`<p>I built this by following a YouTube tutorial. It groups S&amp;P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.</p>`),
     tags(['Python', 'scikit-learn', 'Pandas', 'NumPy', 'PyPortfolioOpt', 'Matplotlib']),
     chapter('Stock sentiment analysis site', 'July 2023'),
     b(`<p>Scores how the news is talking about a stock. The articles come from NewsAPI and the interface is Streamlit. My team built it for the Federated Hermes intern hackathon, and it took first place.</p>`),
