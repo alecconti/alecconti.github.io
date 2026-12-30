@@ -7,9 +7,10 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   --accent: #22379a;
   --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --glass: rgba(246, 242, 235, .62);
-  --glass-edge: rgba(255, 255, 255, .55);
+  --glass: rgba(250, 247, 241, .46);
+  --glass-edge: rgba(255, 255, 255, .9);
   --on-wall: #2a2722;
+  --swell: linear(0, .35 12%, .86 26%, 1.12 40%, 1.1 50%, .98 68%, 1); /* gives, and settles */
   --ease: cubic-bezier(.23, 1, .32, 1);
   --foot: max(22px, env(safe-area-inset-bottom));
   --head: max(18px, env(safe-area-inset-top));
@@ -20,7 +21,7 @@
 :root[data-look="night"] {
   --bg: #2a2420;
   --glass: rgba(40, 33, 28, .58);
-  --glass-edge: rgba(255, 226, 190, .16);
+  --glass-edge: rgba(255, 226, 190, .5);
   --on-wall: #f1e6d6;
 }
 
@@ -44,8 +45,8 @@ button svg { display: block; margin: auto; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-.skip { position: fixed; z-index: 20; left: 16px; top: -60px; padding: 10px 16px; border-radius: 99px; background: #fbf8f2; color: #23211d; }
-.skip:focus { top: 18px; }
+.skip { opacity: 0; position: fixed; z-index: 20; left: 16px; top: -60px; padding: 10px 16px; border-radius: 99px; background: #fbf8f2; color: #23211d; }
+.skip:focus { top: 18px; opacity: 1; }
 
 /* ---------- The room ---------- */
 
@@ -56,13 +57,34 @@ button svg { display: block; margin: auto; }
 body.ready #stage { opacity: 1; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
+/* On an iPhone the room carries on behind Safari's bars. See js/screen.js. */
+.behind-bars, .behind-bars body { height: auto; overflow: visible; }
+.behind-bars body { position: relative; height: calc(var(--window) + 2 * var(--bleed)); touch-action: pinch-zoom; }
+.behind-bars.zoomed body { touch-action: auto; }
+.behind-bars #stage { position: absolute; }
+.behind-bars #reader { position: absolute; inset: var(--bleed) 0 auto; height: var(--window); }
+.behind-bars #book-list:focus-within { position: fixed; }
 
-/* Controls float over the room as panes of frosted glass. */
+
+/* Controls float over the room as drops of glass. Under .lens the room itself
+   is bent behind them (js/glass.js); the rest settle for a blur. */
 .links, .controls, #tidy, .close, .reader-bar {
   background: var(--glass); color: var(--on-wall); border: 0; border-radius: 99px;
-  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge), 0 10px 30px -12px rgba(40, 28, 16, .38);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8); backdrop-filter: blur(12px) saturate(1.8);
+  box-shadow: 0 8px 24px -8px rgba(40, 28, 16, .34), 0 1px 4px rgba(40, 28, 16, .1);
+  transition: scale 420ms var(--swell);
 }
+.links, .controls, #tidy { position: relative; }
+.lens :is(.links, .controls, #tidy) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* the rim, brightest where the light comes in and where it leaves */
+:is(.links, .controls, #tidy, .close, .reader-bar)::before {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(155deg, var(--glass-edge), transparent 38%, transparent 62%, var(--glass-edge));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* pressed, a drop swells toward the finger */
+:is(.links, .controls, .reader-bar):has(:active:not(:disabled)), :is(#tidy, .close):active { scale: 1.06; transition-duration: 180ms; }
 
 .masthead { position: fixed; z-index: 5; top: var(--head); left: var(--side); transition: opacity .4s; }
 .links { display: flex; padding: 0 6px; }
@@ -74,8 +96,9 @@ body.ready #stage { opacity: 1; }
 }
 .controls { display: flex; gap: 2px; padding: 4px; }
 .controls button, .reader-bar button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
-.controls button, .reader-bar button, #tidy, .close { cursor: pointer; transition: transform 160ms var(--ease), background-color 160ms, opacity 200ms; }
-:is(.controls button, .reader-bar button:not(:disabled), #tidy, .close):active { transform: scale(.96); }
+.controls button, .reader-bar button, #tidy, .close { cursor: pointer; }
+.controls button, .reader-bar button, .links a { transition: background-color 300ms, opacity 200ms; border-radius: 99px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(.controls button, .reader-bar button:not(:disabled), .links a):active { background: rgba(255, 255, 255, .34); transition-duration: 60ms; }
 #tidy { display: none; height: 44px; padding: 0 20px; font-size: 16px; }
 body.messy #tidy { display: block; }
 
@@ -260,9 +283,13 @@ body.no-webgl.reading :is(.sr-only, #book-list) { opacity: 0; pointer-events: no
 .noscript { position: fixed; inset: 40% 16px auto; text-align: center; }
 
 @media (prefers-reduced-transparency: reduce) {
+  .links, .controls, #tidy, .close, .reader-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lens :is(.links, .controls, #tidy) { background: var(--glass); }
   :root { --glass: #f3eee5; }
   :root[data-look="night"] { --glass: #2f2722; }
 }
 @media (prefers-reduced-motion: reduce) {
   #caption, .spread { transition-duration: 1ms; }
+  :is(.links, .controls, #tidy, .close, .reader-bar) { transition: none; }
+  :is(.links, .controls, .reader-bar):has(:active), :is(#tidy, .close):active { scale: none; }
 }
