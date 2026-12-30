@@ -293,7 +293,7 @@ function specPage(book) {
   return `
     <h2 class="spec-head">This edition</h2>
     <dl class="spec-list">${rows}</dl>
-    <p class="imprint">${book.live ? 'Printed live from Lexicon each time the book is opened.' : 'From the shelf of J. Alec Conti.'}</p>`;
+    <p class="imprint">${book.live ? 'Printed from Lexicon when you arrived.' : 'From the shelf of J. Alec Conti.'}</p>`;
 }
 
 function titlePage(book) {
