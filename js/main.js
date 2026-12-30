@@ -286,7 +286,10 @@ async function main() {
   const view = { w: 1, h: 1 };
   const cam = { x: 0, y: 9, z: TOWER_Z, az: 0.1, el: 0.03, d: 40 };
   const goal = { ...cam };
-  let settling = 0;
+  const speed = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 0 }; // per second
+  // How firmly the camera is pulled to its goal: in the hand, after a nudge or a flick, on a trip, drifting.
+  const [HAND, NUDGE, TRIP, DRIFT] = [70, 10, 6, 1.7];
+  let tether = TRIP;
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const portrait = () => camera.aspect < 0.9;
   const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * camera.aspect));
@@ -315,11 +318,44 @@ async function main() {
   }
   /** Moves the camera; slowly when it moves by itself, promptly when somebody asked. */
   function go(to, slowly = false) {
-    settling = slowly ? performance.now() : 0;
+    tether = slowly ? DRIFT : TRIP;
     Object.assign(goal, to);
     limit();
   }
   const show = (name, slowly, standing) => go(VIEWS[name](standing), slowly);
+  /** Goes to look at something, unless we are already close to the middle of it. */
+  function approach(to, w, h) {
+    const there = cam.d < to.d * 1.3 && Math.abs(cam.x - to.x) < w / 2 && Math.abs(cam.y - to.y) < h / 2;
+    if (!there) go(to);
+    return !there;
+  }
+  /** Stops the camera where it is, under a hand. */
+  function grab() {
+    Object.assign(goal, cam);
+    for (const key in speed) speed[key] = 0;
+    limit();
+  }
+  /** One step of a spring that never overshoots from rest. It keeps its speed when the goal or the pull changes. */
+  function travel(dt, k) {
+    const near = cam.d * 0.00012; // a fifth of a pixel
+    let moved = false;
+    for (const key in speed) {
+      const off = cam[key] - goal[key];
+      if (!off && !speed[key]) continue;
+      moved = true;
+      const t = dt / 1000;
+      const push = speed[key] + k * off;
+      const fade = Math.exp(-k * t);
+      const rest = key === 'az' || key === 'el' ? 0.0003 : near;
+      cam[key] = goal[key] + (off + push * t) * fade;
+      speed[key] = (speed[key] - k * push * t) * fade;
+      if (reduceMotion || (Math.abs(cam[key] - goal[key]) < rest && Math.abs(speed[key]) < rest * 20)) {
+        cam[key] = goal[key];
+        speed[key] = 0;
+      }
+    }
+    return moved;
+  }
 
   function aim() {
     const az = cam.az + lean.x;
@@ -393,7 +429,8 @@ async function main() {
     const lid = smooth(span(progress, 0.56, 1));
     aim();
     const to = openPose(s);
-    s.group.position.copy(s.rest.at).addScaledVector(s.out, pull * (s.W + 0.5) * (1 - turn) + turn * (s.W + 0.5)).lerp(to.at, turn);
+    const drawn = s.lift * 0.42 * (1 - pull); // it may have been half out already
+    s.group.position.copy(s.rest.at).addScaledVector(s.out, drawn + pull * (s.W + 0.5) * (1 - turn) + turn * (s.W + 0.5)).lerp(to.at, turn);
     s.group.quaternion.copy(s.rest.turn).slerp(to.turn, turn);
     s.hinge.rotation.y = -Math.PI * lid;
     s.uSelf.value = progress > 0.3 ? -2 : s.slot; // in the hand, nothing stands near it
@@ -418,14 +455,18 @@ async function main() {
     return [{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }, isSingle];
   }
 
-  function open(s) {
+  function open(s, walking = false) {
     if (current || mischief.busy) return;
     current = s;
     wanted = 1;
     inviting = false;
     setHover(null);
-    Object.assign(goal, cam); // stand still while reading
-    lean.x = lean.y = 0;
+    // stand still while reading: come gently to a stop, or finish the walk to the shelf
+    if (!walking) {
+      for (const key in speed) goal[key] = cam[key] + speed[key] / NUDGE;
+      tether = NUDGE;
+      limit();
+    }
     for (const mesh of s.meshes) mesh.layers.enable(1);
     remember(s.book);
   }
@@ -441,11 +482,9 @@ async function main() {
   openBook = (id) => {
     const s = states.find((st) => st.book.id === id);
     if (!s || current) return;
-    if (cam.d > 24) {
-      show('shelf');
-      Object.assign(cam, goal);
-    }
-    open(s);
+    const far = cam.d > 24 && !mischief.busy;
+    if (far) show('shelf');
+    open(s, far);
   };
 
   function advance(dt) {
@@ -455,13 +494,17 @@ async function main() {
     hold(current);
     changed = reshade = true;
     if (progress !== wanted) return;
-    if (wanted) reader.open(current.book, ...readerRect(current));
-    else {
+    if (wanted) {
+      current.lift = 0;
+      Object.assign(cam, goal); // all but there already
+      lean.x = lean.y = 0;
+      hold(current);
+      reader.open(current.book, ...readerRect(current));
+    } else {
       const s = current;
       for (const mesh of s.meshes) mesh.layers.disable(1);
       current = null;
       s.uSelf.value = s.slot;
-      s.lift = 0;
       place(s);
       rearrange();
     }
@@ -552,7 +595,7 @@ async function main() {
   };
   /** Moves the scene with the hand; sideways also carries you a little way around it. */
   function shift(dx, dy, orbit) {
-    settling = 0;
+    tether = NUDGE;
     const u = unitsPerPixel();
     if (orbit) {
       goal.az -= dx * 0.0052;
@@ -571,18 +614,21 @@ async function main() {
     const u = (2 * TAN * (was - goal.d)) / view.h;
     goal.x += (x - view.w / 2) * u;
     goal.y -= (y - view.h / 2) * u;
-    settling = 0;
+    tether = NUDGE;
     limit();
   }
 
   stage.addEventListener('pointerdown', (e) => {
     if (current) return;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingers.size === 2) {
+    if (fingers.size > 1) {
+      if (fingers.size > 2) return;
+      if (!drag?.moved) grab();
       pinch = spread();
       if (drag) drag.moved = true;
       return;
     }
+    // a finger alone changes nothing: until it moves, this may be a tap
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, orbit: e.button === 2 || e.shiftKey, trail: [] };
   });
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -603,6 +649,7 @@ async function main() {
       const slip = e.pointerType === 'mouse' ? 6 : 12; // a fingertip rolls a little as it taps
       if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > slip) {
         drag.moved = true;
+        grab();
         drag.x = e.clientX;
         drag.y = e.clientY;
         stage.setPointerCapture?.(e.pointerId);
@@ -643,11 +690,13 @@ async function main() {
     const { state, thing, side } = pick(sx, sy); // where the finger landed, not where it lifted
     if (thing === 'ficus' && !crownInView()) show('tree'); // a tall screen shows only its outermost leaves
     if (state?.own) open(state);
-    else if (state || thing === 'tower') show('shelf');
-    else if (thing && mischief.touch(thing, side)) {
+    else if (state || thing === 'tower') {
+      const went = approach(VIEWS.shelf(), 3.6, 40);
+      if (!went && state && e.pointerType !== 'mouse') tell(state.book.title, `${state.book.byline} · from my shelf at home`);
+    } else if (thing && mischief.touch(thing, side)) {
       if (e.pointerType !== 'mouse') tell(...SAY[thing]); // nothing hovers on a touch screen
       const t = room.things.find((it) => it.name === thing);
-      go({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: thing === 'briefcase' ? 0.12 : 0, d: fit(t.w * 1.35, t.h * 1.35) });
+      approach({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: thing === 'briefcase' ? 0.12 : 0, d: fit(t.w * 1.35, t.h * 1.35) }, t.w, t.h);
     }
   };
   addEventListener('pointerup', lift);
@@ -713,31 +762,26 @@ async function main() {
     requestAnimationFrame(tick);
     const dt = Math.min(50, now - before);
     before = now;
+    // here rather than when it happens, so that a picture is drawn before the empty canvas is seen
+    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) resize();
 
     if (hoverEvent && !drag && !mischief.busy) {
       const { state, thing } = pick(hoverEvent.clientX, hoverEvent.clientY);
       setHover(state ?? null, thing === 'tower' ? null : thing);
       hoverEvent = null;
     }
-    advance(dt);
-    if (mischief.step(dt)) changed = reshade = true;
-
-    if (!current) {
-      if (now - settling > 4500) settling = 0;
-      const k = 1 - Math.exp(-dt / (reduceMotion ? 1 : drag ? 45 : settling ? 900 : 210));
-      const near = cam.d * 0.00012; // a fifth of a pixel
-      for (const key of ['x', 'y', 'z', 'az', 'el', 'd']) {
-        if (cam[key] === goal[key]) continue;
-        cam[key] = chase(cam[key], goal[key], k, key === 'az' || key === 'el' ? 0.0003 : near);
-        changed = true;
-      }
-      if (lean.x !== lean.tx || lean.y !== lean.ty) {
+    if (!current || progress < 1) {
+      if (travel(dt, drag?.moved || pinch ? HAND : tether)) changed = true;
+      const [tx, ty] = current ? [0, 0] : [lean.tx, lean.ty];
+      if (lean.x !== tx || lean.y !== ty) {
         const l = 1 - Math.exp(-dt / 160);
-        lean.x = chase(lean.x, lean.tx, l, 0.0003);
-        lean.y = chase(lean.y, lean.ty, l, 0.0003);
+        lean.x = chase(lean.x, tx, l, 0.0003);
+        lean.y = chase(lean.y, ty, l, 0.0003);
         changed = true;
       }
     }
+    advance(dt);
+    if (mischief.step(dt)) changed = reshade = true;
     invite(now);
     for (const s of states) {
       const to = Math.max(s === hovered ? 1 : 0, nudge(s, now));
@@ -757,16 +801,13 @@ async function main() {
 
   states.forEach(place);
   resize();
-  new ResizeObserver(() => {
-    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) resize();
-  }).observe(stage);
   const asked = new URLSearchParams(location.search).get('view');
   show(asked === 'shelf' ? 'shelf' : 'room');
   Object.assign(cam, goal);
   if (!asked && !reduceMotion && !location.hash) {
     // start a step back and to one side, then settle
-    Object.assign(cam, { az: goal.az - 0.3, el: goal.el + 0.06, d: Math.min(58, goal.d * 1.2) });
-    settling = performance.now();
+    Object.assign(cam, { az: goal.az - 0.3, el: goal.el + 0.06, d: farthest() });
+    tether = DRIFT;
   }
   window.shelfSettled = studio.settled; // lets a screenshot wait for a finished picture
   requestAnimationFrame((now) => {
@@ -778,4 +819,5 @@ async function main() {
 }
 
 let closeBook = () => {};
+document.addEventListener('touchstart', () => {}, { passive: true }); // Safari shows :active only to pages that listen
 main();

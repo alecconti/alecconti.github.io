@@ -1,7 +1,9 @@
 // The pages of an open book: laid out to fit, and turned one leaf at a time.
 import { esc } from './books.js';
 
-const FLIP_MS = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 860;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FLIP_MS = calm ? 0 : 860;
+const FADE_MS = calm ? 0 : 140; // as in shelf.css
 const STRIPS = 12;
 
 export class Reader {
@@ -18,6 +20,7 @@ export class Reader {
     this.pages = [];
     this.at = 0;
     this.busy = false;
+    this.isOpen = false;
     this.single = false;
 
     root.querySelector('.next').addEventListener('click', () => this.next());
@@ -25,18 +28,18 @@ export class Reader {
     root.querySelector('.close').addEventListener('click', () => this.onClose());
     this.right.addEventListener('click', (e) => !e.target.closest('a') && this.next());
     this.left.addEventListener('click', (e) => !e.target.closest('a') && this.prev());
-    let sx = null;
-    this.spread.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+    // one finger, sideways: two are zooming, and a zoomed page is being moved about
+    let from = null;
+    const one = (e) => e.touches.length === 1 && !(window.visualViewport?.scale > 1.01);
+    this.spread.addEventListener('touchstart', (e) => (from = one(e) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null), { passive: true });
+    this.spread.addEventListener('touchcancel', () => (from = null));
     this.spread.addEventListener('touchend', (e) => {
-      if (sx === null) return;
-      const dx = e.changedTouches[0].clientX - sx;
-      sx = null;
-      if (Math.abs(dx) > 40) dx < 0 ? this.next() : this.prev();
+      if (!from) return;
+      const dx = e.changedTouches[0].clientX - from.x;
+      const dy = e.changedTouches[0].clientY - from.y;
+      from = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) dx < 0 ? this.next() : this.prev();
     });
-  }
-
-  get isOpen() {
-    return !this.root.hidden;
   }
 
   /** rect is where the open book sits on screen: both pages, or one page on a phone. */
@@ -44,12 +47,15 @@ export class Reader {
     this.book = book;
     this.single = single;
     this.from = document.activeElement;
+    clearTimeout(this.leaving);
+    this.isOpen = true;
+    this.root.inert = false;
     this.root.hidden = false;
     this.place(rect);
     this.pages = this.paginate(book);
     this.at = single ? 1 : 0;
     this.render();
-    requestAnimationFrame(() => this.root.classList.add('shown'));
+    requestAnimationFrame(() => this.isOpen && this.root.classList.add('shown'));
     this.root.querySelector('.next').focus({ preventScroll: true });
   }
 
@@ -67,8 +73,10 @@ export class Reader {
   }
 
   close() {
+    this.isOpen = false;
     this.root.classList.remove('shown');
-    this.root.hidden = true;
+    this.root.inert = true;
+    this.leaving = setTimeout(() => (this.root.hidden = true), FADE_MS);
     if (this.from?.matches('.list-spine')) this.from.focus({ preventScroll: true }); // back to the list, for a keyboard
   }
 
