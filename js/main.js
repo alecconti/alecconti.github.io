@@ -298,6 +298,7 @@ async function main() {
       const h = tower.top + 0.3 - ownFloor;
       return { x: portrait() ? 0.25 : 0.4, y: ownFloor + h / 2, z: TOWER_Z + 0.8, az: 0.2, el: 0.13, d: fit(3.6, h * 1.14) };
     },
+    tree: () => ({ x: FICUS.x, y: 9.2, z: FICUS.z, az: 0, el: 0.02, d: fit(10.5, 21) }), // down to where the leaves land
   };
   function limit() {
     goal.d = clamp(goal.d, 4.2, farthest());
@@ -485,12 +486,18 @@ async function main() {
   }
   const touchable = [...proxies, ...room.touchable];
   /** What is under the pointer: a book, or one of the other things, and which side of its middle. */
-  function pick(e) {
-    cast(e.clientX, e.clientY);
+  function pick(x, y) {
+    cast(x, y);
     const [hit] = ray.intersectObjects(touchable, false);
     if (!hit) return {};
     const { state, thing } = hit.object.userData;
     return { state, thing, side: hit.object.worldToLocal(hit.point).x < 0 ? 1 : -1 };
+  }
+
+  /** Is the middle of the tree's crown comfortably on the screen? */
+  function crownInView() {
+    v.set(FICUS.x, 13.7, FICUS.z).project(camera);
+    return Math.abs(v.x) < 0.7 && Math.abs(v.y) < 0.9;
   }
 
   const SAY = {
@@ -587,7 +594,8 @@ async function main() {
       shift(now.x - pinch.x, now.y - pinch.y);
       pinch = now;
     } else if (drag && drag.id === e.pointerId) {
-      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
+      const slip = e.pointerType === 'mouse' ? 6 : 12; // a fingertip rolls a little as it taps
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > slip) {
         drag.moved = true;
         drag.x = e.clientX;
         drag.y = e.clientY;
@@ -612,7 +620,7 @@ async function main() {
       return;
     }
     if (!drag || drag.id !== e.pointerId) return;
-    const { moved, trail, orbit } = drag;
+    const { moved, trail, orbit, sx, sy } = drag;
     drag = null;
     stage.style.cursor = 'grab';
     if (current || e.type === 'pointercancel') return;
@@ -626,7 +634,8 @@ async function main() {
       return;
     }
     if (e.button === 2) return;
-    const { state, thing, side } = pick(e);
+    const { state, thing, side } = pick(sx, sy); // where the finger landed, not where it lifted
+    if (thing === 'ficus' && !crownInView()) show('tree'); // a tall screen shows only its outermost leaves
     if (state?.own) open(state);
     else if (state || thing === 'tower') show('shelf');
     else if (thing && mischief.touch(thing, side)) {
@@ -700,7 +709,7 @@ async function main() {
     before = now;
 
     if (hoverEvent && !drag && !mischief.busy) {
-      const { state, thing } = pick(hoverEvent);
+      const { state, thing } = pick(hoverEvent.clientX, hoverEvent.clientY);
       setHover(state ?? null, thing === 'tower' ? null : thing);
       hoverEvent = null;
     }
