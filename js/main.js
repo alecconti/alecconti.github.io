@@ -1,10 +1,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { LEXICON_FEED, LIBRARY, SECTIONS, SECTION_ORDER, STATIC_BOOKS, esc, liveBooks } from './books.js';
 import { BOARD, SQUARE, boardGeometry, bulge, headbandGeometry, pagesGeometry, ribbonGeometry, spineGeometry } from './geometry.js';
+import { createGlass } from './glass.js';
 import { LOOKS, chooseLook } from './looks.js';
 import { createMischief } from './mischief.js';
 import { Reader } from './reader.js';
 import { FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
+import { fillScreen, screenFill } from './screen.js';
 import { ELSEWHERE, createStudio } from './studio.js';
 import { coverArt, headbandTexture, paperbackArt, printedSpine, spineArt } from './textures.js';
 import { opened } from './visits.js';
@@ -148,6 +150,7 @@ async function main() {
     fromHash();
     return;
   }
+  fillScreen();
   const { scene, camera, material } = studio;
   const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   let changed = true; // the view or an object moved
@@ -184,7 +187,7 @@ async function main() {
   y += 0.72;
   plates.push(y);
   const tower = { group: new THREE.Group(), top: y, plates, cards };
-  const narrow = stage.clientWidth / stage.clientHeight < 0.9;
+  const narrow = stage.clientWidth / (stage.clientHeight - screenFill.bleed * 2) < 0.9;
   const room = buildRoom(studio, look, tower, { narrow, calm: reduceMotion });
 
   /* Books, lying on their backs with the spines facing out */
@@ -283,7 +286,7 @@ async function main() {
   studio.setBox(ELSEWHERE, room.briefcase.at, room.briefcase.turn, room.briefcase.half, new THREE.Color('#6f3d1f'));
 
   /* The camera: a point it looks at, an angle around it, and a distance. */
-  const view = { w: 1, h: 1 };
+  const view = { w: 1, h: 1, over: 0 }; // the window, and how far the picture carries on above and below it
   const cam = { x: 0, y: 9, z: TOWER_Z, az: 0.1, el: 0.03, d: 40 };
   const goal = { ...cam };
   const speed = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 0 }; // per second
@@ -291,8 +294,9 @@ async function main() {
   const [HAND, NUDGE, TRIP, DRIFT] = [70, 10, 6, 1.7];
   let tether = TRIP;
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
-  const portrait = () => camera.aspect < 0.9;
-  const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * camera.aspect));
+  const aspect = () => view.w / view.h;
+  const portrait = () => aspect() < 0.9;
+  const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * aspect()));
   const home = () => Math.min(56, portrait() ? fit(14, 27) : fit(29, 23.4));
   const farthest = () => Math.min(56, home() * 1.12);
 
@@ -371,18 +375,21 @@ async function main() {
 
   /** The room was arranged for a wide screen or a tall one. If it has been turned, start again. */
   function rearrange() {
-    if (!current && (narrow ? camera.aspect > 0.98 : camera.aspect < 0.84)) location.reload();
+    if (!current && (narrow ? aspect() > 0.98 : aspect() < 0.84)) location.reload();
   }
   let turning = 0;
   function resize() {
     view.w = Math.max(1, stage.clientWidth);
-    view.h = Math.max(1, stage.clientHeight);
-    camera.aspect = view.w / view.h;
+    view.over = screenFill.bleed;
+    view.h = Math.max(1, stage.clientHeight - view.over * 2);
+    const whole = view.h + view.over * 2;
+    camera.aspect = view.w / whole;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((TAN * whole) / view.h)); // the window itself always sees FOV
     clearTimeout(turning);
     turning = setTimeout(rearrange, 400);
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    studio.resize(view.w, view.h);
+    studio.resize(view.w, whole);
     limit();
     changed = true;
     if (current) {
@@ -394,7 +401,7 @@ async function main() {
 
   /* A book in hand. `progress` runs from where it lay (0) to open on the page
      (1), and can turn around at any moment. */
-  const single = () => view.w < 760 || camera.aspect < 1.05;
+  const single = () => view.w < 760 || aspect() < 1.05;
   let current = null;
   let progress = 0;
   let wanted = 0;
@@ -404,7 +411,7 @@ async function main() {
 
   function openPose(s) {
     const across = single() ? s.W : s.W * 2;
-    const d = Math.max(s.H / (0.77 * 2 * TAN), across / (0.9 * 2 * TAN * camera.aspect));
+    const d = Math.max(s.H / (0.77 * 2 * TAN), across / (0.9 * 2 * TAN * aspect()));
     const at = vec(single() ? SQUARE / 2 : s.W / 2, 0.05 * d * TAN, -d - s.T / 2 + BOARD);
     return { at: at.applyQuaternion(camera.quaternion).add(camera.position), turn: camera.quaternion };
   }
@@ -448,7 +455,7 @@ async function main() {
     const top = s.H / 2 - SQUARE;
     const at = (px, py) => {
       v.set(px, py, s.T / 2 - BOARD).applyMatrix4(s.group.matrixWorld).project(camera);
-      return [((v.x + 1) / 2) * view.w, ((1 - v.y) / 2) * view.h];
+      return [((v.x + 1) / 2) * view.w, ((1 - v.y) / 2) * (view.h + view.over * 2) - view.over];
     };
     const [x0, y0] = at(left, top);
     const [x1, y1] = at(right, -top);
@@ -528,7 +535,7 @@ async function main() {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   function cast(x, y) {
-    ndc.set((x / view.w) * 2 - 1, -(y / view.h) * 2 + 1);
+    ndc.set((x / view.w) * 2 - 1, 1 - ((y + view.over) / (view.h + view.over * 2)) * 2);
     aim();
     camera.clearViewOffset();
     ray.setFromCamera(ndc, camera);
@@ -546,7 +553,7 @@ async function main() {
   /** Is the middle of the tree's crown comfortably on the screen? */
   function crownInView() {
     v.set(FICUS.x, 13.7, FICUS.z).project(camera);
-    return Math.abs(v.x) < 0.7 && Math.abs(v.y) < 0.9;
+    return Math.abs(v.x) < 0.7 && Math.abs(v.y) * (1 + (view.over * 2) / view.h) < 0.9;
   }
 
   const SAY = {
@@ -756,6 +763,7 @@ async function main() {
   }
 
   /* ---------- Loop ---------- */
+  const glass = createGlass(studio, stage, [$('.links'), $('.controls'), $('#tidy')]);
   const chase = (from, to, k, rest) => (Math.abs(to - from) < rest ? to : from + (to - from) * k);
   let before = performance.now();
   function tick(now) {
@@ -763,7 +771,7 @@ async function main() {
     const dt = Math.min(50, now - before);
     before = now;
     // here rather than when it happens, so that a picture is drawn before the empty canvas is seen
-    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) resize();
+    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h + view.over * 2 || screenFill.bleed !== view.over) resize();
 
     if (hoverEvent && !drag && !mischief.busy) {
       const { state, thing } = pick(hoverEvent.clientX, hoverEvent.clientY);
@@ -795,7 +803,7 @@ async function main() {
       aim();
       camera.clearViewOffset();
     }
-    studio.render(now, changed, { reshade, hero: current, open: smooth(span(progress, 0.1, 0.8)) });
+    studio.render(now, changed, { reshade, glass: glass.step(), hero: current, open: smooth(span(progress, 0.1, 0.8)) });
     changed = reshade = false;
   }
 

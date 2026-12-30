@@ -7,6 +7,7 @@ import { bakeMaterials } from './textures.js';
 import { BOARD, JOINT, SQUARE } from './geometry.js';
 
 export const MAX_BOXES = 56;
+export const PANES = 3; // of glass, floating over the picture
 /** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower, two pictures. */
 export const ELSEWHERE = MAX_BOXES - 6;
 const SETTLE = 40; // frames averaged once still
@@ -643,13 +644,47 @@ export function createStudio(stage, look) {
        gl_FragColor = vec4(c / 28.0 * uDim, 1.0);
      }`,
   );
+  const glass = {
+    uPane: { value: Array.from({ length: PANES }, () => new THREE.Vector4()) },
+    uShow: { value: new Array(PANES).fill(0) },
+    uPoints: { value: new THREE.Vector2(1, 1) },
+    uTint: { value: look.dark ? new THREE.Vector4(0.03, 0.022, 0.016, 0.62) : new THREE.Vector4(1, 0.98, 0.94, 0.34) },
+  };
   const develop = pass(
-    { tFilm: { value: null }, uVignette: { value: look.vignette }, uAspect: { value: 1 } },
-    `uniform sampler2D tFilm; uniform float uVignette, uAspect;
+    { tFilm: { value: null }, uVignette: { value: look.vignette }, ...glass },
+    `uniform sampler2D tFilm; uniform float uVignette;
+     uniform vec4 uPane[${PANES}], uTint; uniform float uShow[${PANES}]; uniform vec2 uPoints;
      float n(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+     vec3 film(vec2 at) { return texture2D(tFilm, vec2(at.x, uPoints.y - at.y) / uPoints).rgb; }
+     // A pill of glass, thick in the middle and rounded off at the rim, where it
+     // bends the room hardest and splits its colours a little. pane: middle, half size.
+     vec3 through(vec3 c, vec2 at, vec4 pane, float show) {
+       vec2 p = at - pane.xy;
+       float r = min(pane.z, pane.w);
+       vec2 out_ = p - clamp(p, r - pane.zw, pane.zw - r); // from the line down its middle
+       float far = length(out_);
+       if (show <= 0.0 || far > r + 1.0) return c;
+       vec2 dir = out_ / max(far, 1e-3);
+       float rim = clamp(far / r, 0.0, 1.0);
+       vec2 bend = -dir * r * 1.15 * pow(rim, 4.0);
+       vec3 g = vec3(0.0);
+       float phi = 6.2831853 * n(gl_FragCoord.xy);
+       for (int i = 0; i < 12; i++) {
+         float t = float(i) * 2.39996 + phi;
+         vec2 soft = at + 4.0 * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(t), sin(t));
+         g += vec3(film(soft + bend * 0.9).r, film(soft + bend).g, film(soft + bend * 1.1).b);
+       }
+       g /= 12.0;
+       g = max(mix(vec3(dot(g, vec3(0.2126, 0.7152, 0.0722))), g, 1.35), 0.0);
+       g = mix(g, uTint.rgb, uTint.a);
+       g += uTint.rgb * 0.3 * pow(rim, 7.0) * abs(dot(dir, vec2(0.6, 0.8))); // light caught at two corners
+       return mix(c, g, show * (1.0 - smoothstep(r - 0.5, r + 0.5, far)));
+     }
      void main() {
        vec2 q = (vUv - 0.5) * vec2(1.0, 0.9);
-       vec3 c = texture2D(tFilm, vUv).rgb * (1.0 - uVignette * smoothstep(0.12, 0.62, dot(q, q) * 1.9));
+       vec3 c = texture2D(tFilm, vUv).rgb;
+       for (int i = 0; i < ${PANES}; i++) c = through(c, vec2(vUv.x, 1.0 - vUv.y) * uPoints, uPane[i], uShow[i]);
+       c *= (1.0 - uVignette * smoothstep(0.12, 0.62, dot(q, q) * 1.9));
        gl_FragColor = vec4(c, 1.0);
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
@@ -748,6 +783,7 @@ export function createStudio(stage, look) {
    * Draws a frame. `moved` starts a new exposure; otherwise frames add up until
    * the picture has settled, and then nothing is drawn at all.
    * frame.reshade redraws the shadows, needed only when an object has moved.
+   * frame.glass says only the glass did, which needs no new exposure.
    */
   function render(now, moved, frame) {
     if (moved) {
@@ -756,6 +792,7 @@ export function createStudio(stage, look) {
       draw(moving);
     }
     if (still >= SETTLE) {
+      if (frame.glass) blit(develop, null);
       last = 0;
       return false;
     }
@@ -817,7 +854,7 @@ export function createStudio(stage, look) {
   renderer.setRenderTarget(null);
 
   const studio = {
-    renderer, scene, camera, material, shared, resize, render, setBox, clearBox,
+    renderer, scene, camera, material, shared, resize, render, setBox, clearBox, glass,
     wake() {}, // set by whoever draws: something changed by itself
     around: (...a) => shared.uAround.value.set(...a),
     settled: (frames = SETTLE) => still >= frames,

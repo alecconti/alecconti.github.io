@@ -42,6 +42,8 @@ My two favorite books ever have a shelf of their own, in `FAVORITES`. Their cove
 | `js/room.js` | Walls, door, window, rug, tower and cactus, and where everything stands |
 | `js/briefcase.js` | The briefcase |
 | `js/studio.js` | Light, shadows, materials, and the slow exposure when nothing moves |
+| `js/screen.js` | Lets the room carry on behind Safari's bars on an iPhone |
+| `js/glass.js` | The glass buttons. The bending itself is the last step in `js/studio.js` |
 | `js/geometry.js`, `js/textures.js` | How a book is built and stamped; cloth, oak, plaster and paper |
 | `js/pictures.js`, `img/` | What hangs on the wall, with sources in `img/README.md` |
 | `js/reader.js` | Page layout and page turns |
