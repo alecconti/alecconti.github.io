@@ -663,27 +663,33 @@ export function createStudio(stage, look) {
   };
 
   /* Pixels drawn per point on the screen: as many as it has, or as many as this
-     machine can keep up with, which is fewer while things move. */
+     machine can keep up with, which is fewer while things move. Only the film
+     changes size: resizing the canvas itself can flicker. */
   const sharpest = Math.min(devicePixelRatio || 1, 2);
-  const coarsest = Math.min(sharpest, 0.65);
+  const coarsest = Math.min(sharpest, coarse ? 1 : 0.65);
   let ratio = sharpest;
   let moving = sharpest;
   let resting = sharpest;
   let size = [4, 4];
+  renderer.setPixelRatio(sharpest);
   function resize(w, h) {
     size = [w, h];
-    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
+    defocus.uniforms.uAspect.value = w / h;
+    load();
+  }
+  /** Puts film of the right size in the camera. */
+  function load() {
+    const [w, h] = size;
     const [W, H] = [Math.round(w * ratio), Math.round(h * ratio)];
     for (const rt of [frameRT, sum, sumNext]) rt.setSize(W, H);
     room?.setSize(W, H);
-    defocus.uniforms.uAspect.value = w / h;
     still = 0;
   }
   function draw(at) {
     if (Math.abs(at - ratio) < 0.01) return;
     ratio = at;
-    resize(...size);
+    load();
   }
 
   let still = 0;
@@ -692,6 +698,8 @@ export function createStudio(stage, look) {
   let last = 0;
   let pace = 16;
   let slow = 0;
+  let trial = null; // how fast it went before we started drawing less
+  let usual = 0; // ms a frame takes here however little is drawn: a phone saving power shows only 30 a second
   /** Finds out how much this machine can draw, from how long it has been taking. */
   function keepUp(now, moved) {
     if (moved !== wasMoving) last = slow = 0;
@@ -701,8 +709,19 @@ export function createStudio(stage, look) {
     if (moved) {
       if (!ms) return;
       pace += (ms - pace) * 0.15;
-      slow = ms > 26 ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
-      if (slow < 14 || moving === coarsest) return;
+      slow = ms > Math.max(26, usual * 1.3) ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
+      if (slow < 14) return;
+      trial ??= { pace, moving };
+      if (moving < trial.moving * 0.72 && pace > trial.pace * 0.85) {
+        // half the pixels and no faster, so it isn't the drawing
+        usual = pace;
+        moving = trial.moving;
+        trial = null;
+        draw(moving);
+        last = slow = 0;
+        return;
+      }
+      if (moving === coarsest) return;
       moving = Math.max(coarsest, moving * Math.min(0.85, Math.sqrt(22 / pace)));
       draw(moving);
     } else if (!rested) {
@@ -792,6 +811,9 @@ export function createStudio(stage, look) {
     boxData[(MAX_BOXES + i) * 4 + 3] = 0;
     boxes.needsUpdate = true;
   }
+
+  blit(defocus, frameRT); // prepared now, or the first book to be opened would stick
+  renderer.setRenderTarget(null);
 
   const studio = {
     renderer, scene, camera, material, shared, resize, render, setBox, clearBox,
