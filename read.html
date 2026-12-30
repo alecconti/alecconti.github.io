@@ -33,7 +33,7 @@
 <main>
 <h1>J. Alec Conti</h1>
 <p>J. Alec Conti is a Quantitative Analyst at PNC in Pittsburgh who builds AI agents and statistical models. B.S. in Computer Science, Penn State, 2025.</p>
-<nav aria-label="Books"><a href="#about">J. Alec Conti</a> · <a href="#agents">Agents</a> · <a href="#pnc">PNC</a> · <a href="#avanade">Avanade</a> · <a href="#federated">Federated Hermes</a> · <a href="#airpod-mouse">AirPod Mouse</a> · <a href="#projects">Projects</a> · <a href="./">The bookshelf</a></nav>
+<nav aria-label="Books"><a href="#about">J. Alec Conti</a> · <a href="#agents">Agents</a> · <a href="#pnc">PNC</a> · <a href="#avanade">Avanade</a> · <a href="#federated">Federated Hermes</a> · <a href="#lets-meet">Let’s Meet</a> · <a href="#airpod-mouse">AirPod Mouse</a> · <a href="#projects">Projects</a> · <a href="#anna-karenina">Anna Karenina</a> · <a href="#infinite-jest">Infinite Jest</a> · <a href="./">The bookshelf</a></nav>
 <article id="about">
 <h2>J. Alec Conti</h2>
 <p class="sub">A reader’s catalogue</p>
@@ -159,6 +159,46 @@
 <p class="tags">Python, SQL, Azure Databricks, NewsAPI</p>
 </article>
 
+<article id="lets-meet">
+<h2>Let’s Meet</h2>
+<p class="sub">A time that works for everyone</p>
+<h3>Let’s Meet</h3><p class="lede">A simpler when2meet for friends, built for phones. Send one link, and see when everyone is free.</p>
+<p>There are no accounts and nothing to install. <a href="https://lets-meet-wine.vercel.app" target="_blank" rel="noopener">Plan something</a>.</p>
+<h3>Three steps</h3>
+<div class="entry"><p><strong>Ask</strong></p><p>Name the plan, tap the dates that could work, and send the link.</p></div>
+<div class="entry"><p><strong>Paint</strong></p><p>Everyone types their name and drags over the times they’re free.</p></div>
+<div class="entry"><p><strong>Meet</strong></p><p>The page shows the best time, and who can make it.</p></div>
+<p>It works for a dinner, where you need a day and a time, or for a trip, where you only need the days.</p>
+<h3>Painting</h3>
+<ul>
+<li>There are two brushes: <strong>Free</strong> and <strong>If needed</strong>. Anything left blank means you can’t.</li>
+<li>Drag across several days at once. Start on a time you’ve already marked, and the same stroke clears it.</li>
+<li>On a phone, a finger on the grid paints. There’s room on both sides for a thumb to scroll.</li>
+<li>Answers save as you go. If the connection drops, it keeps trying while the page is open.</li>
+</ul>
+<h3>What “best” means</h3>
+<p>The best time is the one the most people can make <strong>from start to finish</strong>. For a two-hour dinner, being free for the first half hour doesn’t count.</p>
+<ul>
+<li>Ties go to the time with the fewest “if needed” answers, then to the longest opening, then to the soonest.</li>
+<li>It also names who can’t come, and offers up to two other times.</li>
+<li>Tap any square to see who is free then.</li>
+</ul>
+<h3>Small things</h3>
+<ul>
+<li>The link’s preview in a group chat is a picture of the possible days. Once there’s a best time, a new preview shows that instead.</li>
+<li>Whoever made the plan can add days later. People who already answered are asked only about the new ones, and until they reply they count as “no reply”, not “can’t”.</li>
+<li>If you’re in another time zone, your own time appears in brackets beside the plan’s.</li>
+<li>An evening can run until 2 AM and still belong to the day it started.</li>
+</ul>
+<h3>How it’s built</h3>
+<ul>
+<li>A Next.js app on Vercel, with a Postgres database.</li>
+<li>Each half hour is stored as a single number, the day and the time together.</li>
+<li>The link is the only key. It’s random and hidden from search engines, but anyone who has it can answer, or change an answer. That suits friends, not secrets.</li>
+</ul>
+<p class="tags">Next.js, React, TypeScript, Postgres, Vercel</p>
+</article>
+
 <article id="airpod-mouse">
 <h2>AirPod Mouse</h2>
 <p class="sub">Head motion as agentic input</p>
@@ -223,6 +263,22 @@
 <h3>This bookshelf</h3><p class="meta">2026</p>
 <p>The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.</p>
 <p class="tags">Three.js, JavaScript, CSS</p>
+</article>
+
+<article id="anna-karenina">
+<h2>Anna Karenina</h2>
+<p class="sub">Leo Tolstoy</p>
+<h3>Anna Karenina</h3><p class="lede">Leo Tolstoy</p><p>One of my favorite books ever.</p>
+<h4>How it opens</h4>
+<figure class="quote"><blockquote>Happy families are all alike; every unhappy family is unhappy in its own way.</blockquote></figure>
+</article>
+
+<article id="infinite-jest">
+<h2>Infinite Jest</h2>
+<p class="sub">David Foster Wallace</p>
+<h3>Infinite Jest</h3><p class="lede">David Foster Wallace</p><p>One of my favorite books ever.</p>
+<h4>How it opens</h4>
+<figure class="quote"><blockquote>I am seated in an office, surrounded by heads and bodies.</blockquote></figure>
 </article>
 <article id="notebooks">
 <h2>Notebooks</h2>
