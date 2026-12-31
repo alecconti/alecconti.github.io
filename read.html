@@ -42,7 +42,7 @@
 <p>Outside work I built <a href="https://lexicon-dusky-kappa.vercel.app" target="_blank" rel="noopener">Lexicon</a>, because saving an idea doesn’t teach it to you. Recalling it does. Lexicon shows me the title of something I saved and waits for me to explain it.</p>
 <h3>Where to start</h3>
 <ul>
-<li><strong>Agents</strong>, for what I’ve handed over and what I haven’t.</li>
+<li><strong>Agents</strong>, for the two I built at PNC.</li>
 <li><strong>PNC</strong>, for the statistics.</li>
 <li><strong>AirPod Mouse</strong>, for answering Claude Code by nodding.</li>
 <li><strong>The notebooks</strong>, for what I’m reading. They come straight from Lexicon, so they include the words I had to look up.</li>
@@ -69,38 +69,18 @@
 
 <article id="agents">
 <h2>Agents</h2>
-<p class="sub">What I’ve handed over, and what I haven’t</p>
-<h3>Agents</h3><p class="lede">I build agents for work people already do by hand. The part worth thinking about is what not to give them: which calls should stay with a person, and which with plain code.</p>
-<h3>The retention agent</h3><p class="meta">PNC · designed and owned</p>
-<p>Runs marketing’s retention modeling workflow for retail deposit products. It replaced <strong>about 20 Jupyter notebooks</strong> with one tool and a shareable dashboard.</p>
-<ul>
-<li>Prototyped in GitHub Copilot CLI, then moved to Microsoft 365 Copilot so the whole team could use it.</li>
-<li>The models it runs are described in the PNC book.</li>
-</ul>
+<p class="sub">Two I built at PNC</p>
+<h3>Agents</h3><p class="lede">I’ve built two agents at PNC. One runs the models that estimate how long customers will stay. The other helps write the documents that show whether a model still works.</p>
+<h3>The retention modeling agent</h3><p class="meta">PNC · designed and owned</p>
+<p>It runs marketing’s retention modeling workflow for retail deposit products. That work used to be spread over <strong>about 20 Jupyter notebooks</strong>. Now it’s one tool, with a dashboard people can share.</p>
+<p>I prototyped it in GitHub Copilot CLI, then moved it to Microsoft 365 Copilot so the whole team could use it. The models it runs are described in the PNC book.</p>
+<p>I’m now extending it to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.</p>
 <p class="tags">GitHub Copilot CLI, Microsoft 365 Copilot, Python</p>
 <h3>The documentation agent</h3><p class="meta">PNC · built</p>
-<p>A backtesting report needs charts, text, and the exact model code behind them. The agent only does the search: it finds the code. The tool around it regenerates the charts and text for <strong>about 10 reports</strong>.</p>
-<p>It replaced an unreliable vendor tool, and the reports now take fewer people to produce.</p>
+<p>A backtesting report is full of charts and text, and each piece comes from model code somewhere. To produce the report again, you first have to find that code.</p>
+<p>The agent does the finding. It looks for the source code behind each report and matches it to the code that generates the document. The tool then regenerates the charts and text.</p>
+<p>It covers <strong>about 10 reports</strong> and replaced an unreliable vendor tool. The reports now take fewer people to produce.</p>
 <p class="tags">Node.js, FastAPI, GitHub Copilot CLI</p>
-<h3>AirPod Mouse</h3><p class="meta">Personal · working prototype</p>
-<p>Claude Code asks permission, your AirPods read the question aloud, and you nod or shake your head. It has its own book on this shelf.</p>
-<p class="tags">Claude Code hooks, Claude API, Python, Swift</p>
-<h3>Lexicon’s capture</h3><p class="meta">Personal · live</p>
-<p>Not an agent, on purpose. You say a quote or an idea out loud, and one model call transcribes it, finds the source, splits it into notes and links them to what is already there.</p>
-<ul>
-<li>Plain rules, not the model, decide when to stop and ask. It asks before creating a source, or when the model is guessing.</li>
-<li>The model is told not to paraphrase. Undo takes back everything it just saved.</li>
-<li>If one model is slow or fails, the next one starts beside it, and there is a daily cap on calls.</li>
-</ul>
-<p class="tags">TypeScript, Gemini, Next.js</p>
-<h3>What I’ve learned</h3>
-<ul>
-<li><strong>Give the agent the search and keep the arithmetic in code you can test.</strong> The documentation agent finds the code. The tool around it draws the charts.</li>
-<li><strong>Ask only when the answer changes what happens next.</strong> Lexicon files a quote from a book it knows without asking. It asks before adding a new book.</li>
-<li><strong>Prototype where you work, then ship where the team already is.</strong> The retention agent began in my terminal and ended up in Microsoft 365 Copilot.</li>
-<li><strong>When a signal is unsure, don’t guess.</strong> If AirPod Mouse can’t read a nod, it asks once more, then hands the question back to the screen.</li>
-</ul>
-
 </article>
 
 <article id="pnc">
