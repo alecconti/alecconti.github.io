@@ -5,7 +5,7 @@
 //
 // Makes read.html, llms.txt and sitemap.xml. Run it after editing a book.
 import { writeFileSync } from 'node:fs';
-import { STATIC_BOOKS, SECTIONS, LEXICON_FEED, esc } from '../js/books.js';
+import { STATIC_BOOKS, LEXICON_FEED, esc } from '../js/books.js';
 
 const SITE = 'https://alecconti.vercel.app';
 const SUMMARY = 'J. Alec Conti is a Quantitative Analyst at PNC in Pittsburgh who builds AI agents and statistical models. B.S. in Computer Science, Penn State, 2025.';
@@ -55,7 +55,7 @@ for (const book of STATIC_BOOKS) {
     .replace(/<p class="tags">(.*?)<\/p>/g, (_, t) => `<p class="tags">${t.replace(/<\/span><span>/g, ', ').replace(/<\/?span>/g, '')}</p>`);
   pages.push(`<article id="${book.id}">\n<h2>${esc(book.title)}</h2>\n<p class="sub">${esc(book.subtitle)}</p>\n${body}\n</article>`);
 }
-const live = `The notebooks on the shelf (${SECTIONS.notebooks.split(' · ')[0].toLowerCase()}, reading now, finished) change as Alec saves things in Lexicon. They are available as JSON`;
+const live = 'Field Notes, Commonplace, A Private Lexicon and the reading shelf change as Alec saves things in Lexicon. They are available as JSON';
 text.push('', '## Notebooks', '', `${live}: ${LEXICON_FEED}`, '');
 out('llms.txt', text.join('\n').replace(/^(- .*)\n(?!- |\n)/gm, '$1\n\n').replace(/\n{3,}/g, '\n\n'));
 
