@@ -298,12 +298,17 @@ async function main() {
   const portrait = () => aspect() < 0.9;
   const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * aspect()));
   const home = () => Math.min(56, portrait() ? fit(14, 27) : fit(29, 23.4));
+  /** How high to look on a phone, so that the greeting stands clear of the links above it. */
+  const upright = () => {
+    const seen = 2 * TAN * home();
+    return Math.max(10.6, room.helloTop + seen * (($('.masthead').getBoundingClientRect().bottom + 10) / view.h - 0.5));
+  };
   const farthest = () => Math.min(56, home() * 1.12);
 
   const VIEWS = {
     room: (standing = mischief.standing) => {
       if (!standing) return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
-      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 10.6 : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
+      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? upright() : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
     },
     shelf: () => {
       if (!mischief.standing) return VIEWS.room();

@@ -273,11 +273,13 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   /* The greeting, painted on the wall */
   const hello = greeting('Hi, I’m Alec.');
   const wide = narrow ? 9.4 : 7.6;
+  // on a phone it goes over the tower, however tall that has grown, clear of the cactus and under the ceiling
+  const helloY = narrow ? Math.min(tower.top + 3.8, CEILING - 1.1) : 7.7;
   const ink = material('plain', { color: '#37322c', alphaMap: hello.texture, transparent: true, roughness: 0.75 });
-  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, narrow ? 20.4 : 7.7, 0.012).castShadow = false;
+  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, helloY, 0.012).castShadow = false;
 
   things.push({ name: 'cactus', x: 0, y: tower.top + 1.2, w: 2.4, h: 3.2 });
-  return { things, touchable, cactus, ficus, bird, pictures, briefcase: placed };
+  return { things, touchable, helloTop: helloY + 0.8, cactus, ficus, bird, pictures, briefcase: placed };
 
   function instanced(geo, mat, matrices, parent) {
     const m = new THREE.InstancedMesh(geo, mat, matrices.length);
