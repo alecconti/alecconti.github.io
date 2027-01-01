@@ -8,7 +8,7 @@ It lives at https://alecconti.vercel.app. Vercel publishes `main` on every push 
 
 ## Moving around
 
-Drag to move, scroll or pinch to zoom, shift-drag to look round, arrow keys to walk, Esc to step back. Click a book to open it, or anything on the wall to go and see it.
+Drag to move, scroll or pinch to zoom, shift-drag to look round, arrow keys to walk, Esc to step back. Click a book to open it, or a picture, the chair, the lamp or the fan to go and see it.
 
 ## Things that aren't mentioned on the page
 
@@ -17,6 +17,10 @@ Drag to move, scroll or pinch to zoom, shift-drag to look round, arrow keys to w
 - **The tree** drops leaves when it's shaken. Do it twice and the bluebird that lives in it flies out, sits on a picture for a while, and goes home. Poke what it's sitting on and it moves.
 - When the shelf lands, everything else in the room feels it.
 - **Tidy up** appears when there's something to tidy, and puts it all back.
+
+## The fan
+
+It never stops, so it is drawn by itself, in a small picture laid over the finished room. Everything else still settles and is left alone. It slows to a stop while a book is open, costs nothing when it's out of sight, and doesn't turn at all for visitors who ask for reduced motion. The speed is `PACE` in `js/fan.js`.
 
 ## The light
 
@@ -37,10 +41,12 @@ Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books c
 | File | What it does |
 | --- | --- |
 | `js/main.js` | The shelf, the camera, and everything you can touch |
-| `js/room.js` | Walls, door, window, rug, tower and cactus, and where everything stands |
+| `js/room.js` | Walls, mouldings, door, window, floor, rug, tower and cactus, and where everything stands |
+| `js/furniture.js` | The reading chair, its table, the lamp and the curtains |
+| `js/fan.js` | The ceiling fan |
 | `js/briefcase.js` | The briefcase |
 | `js/studio.js` | Light, shadows, materials, and the slow exposure when nothing moves |
-| `js/geometry.js`, `js/textures.js` | How a book is built and stamped; cloth, oak, plaster and paper |
+| `js/geometry.js`, `js/textures.js` | How a book is built and stamped; cloth, oak, grasscloth, plaster and paper |
 | `js/pictures.js`, `img/` | What hangs on the wall, with sources in `img/README.md` |
 | `js/reader.js` | Page layout and page turns |
 | `js/mischief.js` | What happens when you poke things, and tidying up afterwards |

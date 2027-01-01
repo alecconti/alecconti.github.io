@@ -2,7 +2,7 @@
 // briefcase and a book can roll into a picture. The engine is only fetched
 // once somebody starts poking.
 import * as THREE from './vendor/three.module.min.js';
-import { LEFT, RIGHT, RUG } from './room.js';
+import { LEFT, RIGHT, RUG, SKIRTING } from './room.js';
 
 const STEP = 1 / 120;
 const LONGEST = 7000; // ms after which everything has had its chance to settle
@@ -37,8 +37,8 @@ export async function createPhysics({ solid, loose, hit }) {
     half: new THREE.Vector3((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2),
     turn: upright,
   });
-  const rug = block(RUG.x0, RUG.x1, -2, 0.18, RUG.z0 + 0.5, RUG.z1); // things land on its pile, not under it
-  const skirting = block(LEFT, RIGHT, -1, 1, -1, 0.16);
+  const rug = block(RUG.x0, RUG.x1, -2, RUG.pile, RUG.z0, RUG.z1); // things land on its pile, not under it
+  const skirting = block(LEFT, RIGHT, -1, SKIRTING.h, -1, 0.17);
   for (const { at, turn, half } of [rug, skirting, ...solid]) {
     const b = new C.Body({ mass: 0, shape: new C.Box(size(half)) });
     b.position.copy(at);

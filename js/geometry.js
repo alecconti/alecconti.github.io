@@ -234,3 +234,80 @@ export function merged(list) {
   g.setIndex(index);
   return g;
 }
+
+/**
+ * A moulding, run along x with its back to the wall at z = 0. The profile is a
+ * list of smooth stretches of [out, up] points, from the bottom edge to the top;
+ * where one stretch ends and the next begins there is a crisp edge.
+ */
+export function mouldingGeometry(profile, length) {
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const idx = [];
+  let run = 0;
+  for (const pts of profile) {
+    const first = pos.length / 3;
+    pts.forEach(([out, up], i) => {
+      const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      if (i) run += Math.hypot(out - pts[i - 1][0], up - pts[i - 1][1]);
+      for (const s of [-1, 1]) {
+        pos.push((s * length) / 2, up, out);
+        nor.push(0, -(b[0] - a[0]) / l, (b[1] - a[1]) / l);
+        uv.push((s * length) / 2, run);
+      }
+      if (i) {
+        const k = first + i * 2;
+        idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
+      }
+    });
+  }
+  return built(pos, uv, idx, nor);
+}
+
+/** A grid of points bent into a surface. at(u, v) gives [x, y, z] and, if it likes, how much light gets there. */
+export function sheetGeometry(columns, rows, at, [du, dv] = [1, 1]) {
+  const pos = [];
+  const uv = [];
+  const part = [];
+  const idx = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= columns; i++) {
+      const [x, y, z, lit = 1] = at(i / columns, j / rows);
+      pos.push(x, y, z);
+      uv.push((i / columns) * du, (j / rows) * dv);
+      part.push(lit);
+      if (!i || !j) continue;
+      const k = j * (columns + 1) + i;
+      idx.push(k - columns - 2, k - columns - 1, k - 1, k - columns - 1, k, k - 1);
+    }
+  }
+  const g = built(pos, uv, idx);
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+  return g;
+}
+
+/** Something turned on a lathe, from [radius, height] points. Repeat a point for a crisp edge. */
+export function turnedGeometry(points, segments = 64) {
+  const g = new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segments);
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
+  return g;
+}
+
+function built(pos, uv, idx, nor) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  else g.computeVertexNormals();
+  return g;
+}
+
+/** Part of a circle as [out, up] points, for profiles. Angles in quarter turns. */
+export const bend = (x, y, r, from, to, steps = 8) =>
+  Array.from({ length: steps + 1 }, (_, i) => {
+    const a = ((from + ((to - from) * i) / steps) * Math.PI) / 2;
+    return [x + r * Math.cos(a), y + r * Math.sin(a)];
+  });
