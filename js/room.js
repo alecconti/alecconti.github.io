@@ -10,6 +10,7 @@ import { CHAIR, LAMP, TABLE, buildChair, buildLamp, buildTable, hangCurtains } f
 import { bend, mouldingGeometry, plankGeometry, turnedGeometry } from './geometry.js';
 import { greeting, hang, noteLabel, picture } from './pictures.js';
 import { ELSEWHERE } from './studio.js';
+import { shelfCard } from './textures.js';
 
 export const LEFT = -19.6;
 export const RIGHT = 14.8;
@@ -124,7 +125,7 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
     const petals = Array.from({ length: 24 }, (_, i) => new THREE.Matrix4().makeRotationY((i / 24) * Math.PI * 2).setPosition(fanAt.x, CEILING, fanAt.z));
     instanced(petal, plaster, petals, scene).castShadow = false;
   }
-  const fan = buildFan({ put, material, studio, scene }, fanAt.x, CEILING, fanAt.z);
+  const fan = buildFan({ put, material, studio, scene }, fanAt.x, CEILING, fanAt.z, narrow ? 1.95 : 2.75); // on a phone the greeting needs the room
   feel('fan', new THREE.CylinderGeometry(fan.reach, fan.reach, 0.5, 24), fan.at.x, fan.at.y, fan.at.z, scene);
   feel('fan', new THREE.CylinderGeometry(1.2, 1.2, 2.2, 12), fan.at.x, fan.at.y + 0.4, fan.at.z, scene);
   things.push({ name: 'fan', x: fan.at.x, y: fan.at.y + 0.6, z: fan.at.z, w: 14, h: 6, el: -0.16 });
@@ -258,6 +259,11 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
     put(plankGeometry(2.06, 1.75, 0.035, 0.012), steel, 0, y, TOWER_Z - 0.05, shelf);
     put(new THREE.BoxGeometry(0.98, 0.3, 0.03), steel, 0, y - 0.17, TOWER_Z - 0.83, shelf);
   }
+  for (const { y, text } of tower.cards) {
+    // a card in the edge of the shelf, the way bookshops do it
+    const card = shelfCard(text);
+    put(new THREE.BoxGeometry(2.3, 2.3 / card.aspect, 0.012), material('print', { map: card.texture, roughness: 0.85 }, { uCanvas: { value: 0 } }), 0, y - 1.15 / card.aspect - 0.07, TOWER_Z + 0.93, shelf);
+  }
   feel('tower', new THREE.BoxGeometry(1.06, tower.top, 0.42), 0, tower.top / 2, TOWER_Z - 1.05, shelf);
   feel('tower', new THREE.BoxGeometry(3.5, 0.42, 3.5), 0, 0.21, TOWER_Z + 0.1, shelf);
   scene.add(shelf);
@@ -348,8 +354,10 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   /* The greeting, painted on the wall */
   const hello = greeting('Hi, I’m Alec.');
   const wide = narrow ? 9.4 : 7.6;
+  // on a phone it goes over the tower, however tall that has grown, clear of the cactus and under the fan
+  const helloY = narrow ? Math.min(tower.top + 3.7, CEILING - 3.4) : 7.7;
   const ink = material('plain', { color: '#f6ecd9', alphaMap: hello.texture, transparent: true, roughness: 0.75 });
-  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, narrow ? 20.4 : 7.7, 0.012).castShadow = false;
+  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, helloY, 0.012).castShadow = false;
 
   things.push({ name: 'cactus', x: 0, y: tower.top + 1.2, w: 2.4, h: 3.2 });
   return { things, touchable, cactus, ficus, bird, pictures, briefcase: placed, fan, furniture };

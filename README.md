@@ -36,6 +36,8 @@ which rewrites the plain versions of the site: `read.html` for people, `llms.txt
 
 Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books come from Lexicon's public feed on every visit. In Lexicon, mark a book Reading or Finished on its source page to move it between shelves, and tag anything `Private` to keep it off the site. The paperbacks at the bottom are `LIBRARY`, the ones from my shelf at home. They don't open.
 
+My two favorite books ever have a shelf of their own, in `FAVORITES`. Their covers are drawn in code, in `COVERS` in `js/textures.js`.
+
 ## Files
 
 | File | What it does |
@@ -46,6 +48,8 @@ Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books c
 | `js/fan.js` | The ceiling fan |
 | `js/briefcase.js` | The briefcase |
 | `js/studio.js` | Light, shadows, materials, and the slow exposure when nothing moves |
+| `js/screen.js` | Lets the room carry on behind Safari's bars on an iPhone |
+| `js/glass.js` | The glass buttons. The bending itself is the last step in `js/studio.js` |
 | `js/geometry.js`, `js/textures.js` | How a book is built and stamped; cloth, oak, grasscloth, plaster and paper |
 | `js/pictures.js`, `img/` | What hangs on the wall, with sources in `img/README.md` |
 | `js/reader.js` | Page layout and page turns |

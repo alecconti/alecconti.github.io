@@ -7,7 +7,6 @@ import { FAN_LAYER } from './studio.js';
 
 const BLADES = 5;
 const REACH = 6.5; // from the middle to the tip of a blade
-const DROP = 2.75; // from the ceiling to the blades
 const PACE = 1.55; // radians a second, about fifteen turns a minute
 const PITCH = 0.2;
 
@@ -29,7 +28,8 @@ function bladeGeometry() {
   return g.translate(0, 0, -0.02).rotateX(Math.PI / 2);
 }
 
-export function buildFan({ put, material, studio, scene }, x, ceiling, z) {
+/** drop: how far the blades hang below the ceiling. */
+export function buildFan({ put, material, studio, scene }, x, ceiling, z, drop) {
   const g = new THREE.Group();
   g.position.set(x, ceiling, z);
   const own = { uSelf: { value: -2 }, uLift: { value: 1 } }; // nothing stands near it, and the floor lights it from below
@@ -37,13 +37,13 @@ export function buildFan({ put, material, studio, scene }, x, ceiling, z) {
   const brass = material('plain', { color: '#ae8a55', metalness: 1, roughness: 0.27 }, own);
 
   put(turnedGeometry([[0, -0.62], [0.2, -0.62], [0.2, -0.62], [0.24, -0.52], ...bend(0.3, -0.06, 0.5, -0.9, 0, 10), [0.8, 0]]), brass, 0, 0, 0, g);
-  put(new THREE.CylinderGeometry(0.11, 0.11, DROP, 20), brass, 0, -DROP / 2, 0, g);
+  put(new THREE.CylinderGeometry(0.11, 0.11, drop, 20), brass, 0, -drop / 2, 0, g);
   // the motor, with a band of brass round it
-  put(turnedGeometry([[0.14, 0.75], [0.3, 0.72], [0.34, 0.6], [0.34, 0.6], [0.95, 0.5], ...bend(0.95, 0.34, 0.16, 1, 0, 6), [1.11, 0.2]]), black, 0, -DROP, 0, g).material.side = THREE.DoubleSide;
-  put(turnedGeometry([[1.13, 0.05], [1.15, 0.07], [1.15, 0.19], [1.13, 0.21]]), brass, 0, -DROP, 0, g);
+  put(turnedGeometry([[0.14, 0.75], [0.3, 0.72], [0.34, 0.6], [0.34, 0.6], [0.95, 0.5], ...bend(0.95, 0.34, 0.16, 1, 0, 6), [1.11, 0.2]]), black, 0, -drop, 0, g).material.side = THREE.DoubleSide;
+  put(turnedGeometry([[1.13, 0.05], [1.15, 0.07], [1.15, 0.19], [1.13, 0.21]]), brass, 0, -drop, 0, g);
 
   const rotor = new THREE.Group();
-  rotor.position.y = -DROP;
+  rotor.position.y = -drop;
   rotor.rotation.y = 0.35;
   g.add(rotor);
   put(turnedGeometry([[0, -0.42], [0.55, -0.4], ...bend(0.72, -0.18, 0.3, -0.95, 0, 8), [1.1, 0.04]]), black, 0, 0, 0, rotor);
@@ -71,11 +71,11 @@ export function buildFan({ put, material, studio, scene }, x, ceiling, z) {
   });
   scene.add(g);
   studio.fan.box = new THREE.Box3(
-    new THREE.Vector3(x - REACH - 0.1, ceiling - DROP - 0.85, z - REACH - 0.1),
+    new THREE.Vector3(x - REACH - 0.1, ceiling - drop - 0.85, z - REACH - 0.1),
     new THREE.Vector3(x + REACH + 0.1, ceiling, z + REACH + 0.1),
   );
   return {
-    at: { x, y: ceiling - DROP, z },
+    at: { x, y: ceiling - drop, z },
     reach: REACH,
     /** Carries it on for some seconds. */
     turn(seconds) {

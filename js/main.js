@@ -1,12 +1,14 @@
 import * as THREE from './vendor/three.module.min.js';
 import { LEXICON_FEED, LIBRARY, SECTIONS, SECTION_ORDER, STATIC_BOOKS, esc, liveBooks } from './books.js';
 import { BOARD, SQUARE, boardGeometry, bulge, headbandGeometry, pagesGeometry, ribbonGeometry, spineGeometry } from './geometry.js';
+import { createGlass } from './glass.js';
 import { LOOKS, chooseLook } from './looks.js';
 import { createMischief } from './mischief.js';
 import { Reader } from './reader.js';
 import { CEILING, FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
+import { fillScreen, screenFill } from './screen.js';
 import { ELSEWHERE, createStudio } from './studio.js';
-import { coverArt, headbandTexture, printedSpine, spineArt } from './textures.js';
+import { coverArt, headbandTexture, paperbackArt, printedSpine, spineArt } from './textures.js';
 import { opened } from './visits.js';
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,6 +150,7 @@ async function main() {
     fromHash();
     return;
   }
+  fillScreen();
   const { scene, camera, material } = studio;
   const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   let changed = true; // the view or an object moved
@@ -163,16 +166,19 @@ async function main() {
     group('work'),
     group('notebooks'),
     group('reading', 'read').slice(0, 7),
+    group('favorites'),
     ...LIBRARY,
   ].filter((row) => row.length);
   let y = 0.42;
   const plates = [];
+  const cards = []; // what is written on the edge of a shelf
   const slots = [];
   shelves.slice().reverse().forEach((shelf, i) => {
     if (i) {
       y += 0.72;
       plates.push(y);
     }
+    if (shelf[0].section === 'favorites') cards.push({ y, text: SECTIONS.favorites });
     for (const book of shelf.slice().reverse()) {
       slots.push({ book, y: y + book.thickness / 2 });
       y += book.thickness + 0.004;
@@ -180,8 +186,8 @@ async function main() {
   });
   y += 0.72;
   plates.push(y);
-  const tower = { group: new THREE.Group(), top: y, plates };
-  const narrow = stage.clientWidth / stage.clientHeight < 0.9;
+  const tower = { group: new THREE.Group(), top: y, plates, cards };
+  const narrow = stage.clientWidth / (stage.clientHeight - screenFill.bleed * 2) < 0.9;
   const room = buildRoom(studio, look, tower, { narrow, calm: reduceMotion });
 
   /* Books, lying on their backs with the spines facing out */
@@ -207,16 +213,18 @@ async function main() {
         uSelf, uFoil: foil, uEnd: end, uGloss: gloss, uShine, uSize,
         tArt: tArt ? { value: tArt } : none,
         uHasArt: { value: tArt ? 1 : 0 },
+        uPrint: { value: book.cover && tArt ? 1 : 0 },
         uArt: { value: new THREE.Vector4(...(art ?? [0, 0, 1, 1])) },
       });
     const plain = cloth(null, null, size);
+    const printed = book.cover && paperbackArt(book, back.length, studio.renderer);
     const mats = {
-      front: own ? cloth(coverArt(book, studio.renderer), [0, 0, 1 / W, 1 / H], size) : plain,
+      front: own ? cloth(printed ? printed.front : coverArt(book, studio.renderer), [0, 0, 1 / W, 1 / H], size) : plain,
       back: plain,
-      spine: cloth((own ? spineArt : printedSpine)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
+      spine: cloth(printed ? printed.spine : (own ? spineArt : printedSpine)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
       pages: material('pages', { color: own ? '#efe6d3' : '#e6dac0', roughness: 0.93 }, { uSelf, uSize: { value: vec(W, H, T) } }),
     };
-    if (own) mats.band = material('plain', { map: headbandTexture(book.foil, book.finish ? '#c9c9c6' : '#f0e7d4'), roughness: 0.6 }, { uSelf });
+    if (own && !printed) mats.band = material('plain', { map: headbandTexture(book.foil, book.finish ? '#c9c9c6' : '#f0e7d4'), roughness: 0.6 }, { uSelf });
 
     const g = new THREE.Group();
     const hold = new THREE.Group(); // origin on the hinge line
@@ -233,7 +241,7 @@ async function main() {
     add(hold, boardGeometry(W, H, true), mats.back).position.z = -T / 2 + BOARD / 2;
     add(hold, back.geometry, mats.spine);
     add(hold, pagesGeometry(W, H, T), mats.pages);
-    if (own) for (const s of [1, -1]) add(hold, headbandGeometry(T), mats.band).position.y = s * (H / 2 - SQUARE + 0.004);
+    if (mats.band) for (const s of [1, -1]) add(hold, headbandGeometry(T), mats.band).position.y = s * (H / 2 - SQUARE + 0.004);
     const hinge = new THREE.Group();
     hinge.position.z = T / 2 - BOARD / 2;
     add(hinge, boardGeometry(W, H, false), mats.front);
@@ -247,6 +255,7 @@ async function main() {
     // nobody stacks books perfectly square
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, (rand() - 0.5) * (own ? 0.07 : 0.13)).multiply(FLAT);
     const at = vec((rand() - 0.5) * 0.16, y, TOWER_Z + 0.86 - W / 2 - b + (rand() - 0.5) * 0.1);
+    if (printed) at.z = Math.max(at.z, TOWER_Z - 0.82 + W / 2); // too deep for the shelf, so it sticks out
     g.position.copy(at);
     g.quaternion.copy(turn);
     // a simple box to feel for with the pointer
@@ -278,16 +287,26 @@ async function main() {
   studio.setBox(ELSEWHERE, room.briefcase.at, room.briefcase.turn, room.briefcase.half, new THREE.Color('#6f3d1f'));
 
   /* The camera: a point it looks at, an angle around it, and a distance. */
-  const view = { w: 1, h: 1 };
+  const view = { w: 1, h: 1, over: 0 }; // the window, and how far the picture carries on above and below it
   const cam = { x: 0, y: 9, z: TOWER_Z, az: 0.1, el: 0.03, d: 40 };
   const goal = { ...cam };
-  let settling = 0;
+  const speed = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 0 }; // per second
+  // How firmly the camera is pulled to its goal: in the hand, after a nudge or a flick, on a trip, drifting.
+  const [HAND, NUDGE, TRIP, DRIFT] = [70, 10, 6, 1.7];
+  let tether = TRIP;
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
-  const portrait = () => camera.aspect < 0.9;
-  const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * camera.aspect));
+  const aspect = () => view.w / view.h;
+  const portrait = () => aspect() < 0.9;
+  const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * aspect()));
   const FAR = 68; // any farther and it would be in the next room
   // far enough back for the ceiling, the fan and some of the rug
   const home = () => Math.min(FAR, portrait() ? fit(14, 31) : fit(33, 32));
+  /** How high to look on a phone, so that the fan hangs clear of the links, and the greeting under it. */
+  const upright = () => {
+    const seen = 2 * TAN * home();
+    const motor = room.fan.at.y + 1.9; // its top, as it appears against the wall behind
+    return clamp(motor + seen * (($('.masthead').getBoundingClientRect().bottom + 10) / view.h - 0.5), 12, 13.8);
+  };
   const farthest = () => Math.min(FAR, home() * 1.12);
 
   const VIEWS = {
@@ -296,14 +315,15 @@ async function main() {
         const d = Math.min(56, 1.12 * (portrait() ? fit(14, 27) : fit(29, 23.4)));
         return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d };
       }
-      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? 12.6 : 12, z: TOWER_Z, az: portrait() ? 0.1 : 0.04, el: 0.035, d: home() };
+      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? upright() : 12, z: TOWER_Z, az: portrait() ? 0.1 : 0.04, el: 0.035, d: home() };
     },
     shelf: () => {
       if (!mischief.standing) return VIEWS.room();
-      const ownFloor = Math.min(...states.filter((s) => s.own).map((s) => s.shelf.at.y)) - 0.5;
+      const ownFloor = Math.min(...states.filter((s) => s.own).map((s) => s.shelf.at.y)) - 1;
       const h = tower.top + 0.3 - ownFloor;
       return { x: portrait() ? 0.25 : 0.4, y: ownFloor + h / 2, z: TOWER_Z + 0.8, az: 0.2, el: 0.13, d: fit(3.6, h * 1.14) };
     },
+    tree: () => ({ x: FICUS.x, y: 9.2, z: FICUS.z, az: 0, el: 0.02, d: fit(10.5, 21) }), // down to where the leaves land
   };
   function limit() {
     goal.d = clamp(goal.d, 4.2, farthest());
@@ -314,11 +334,44 @@ async function main() {
   }
   /** Moves the camera; slowly when it moves by itself, promptly when somebody asked. */
   function go(to, slowly = false) {
-    settling = slowly ? performance.now() : 0;
+    tether = slowly ? DRIFT : TRIP;
     Object.assign(goal, to);
     limit();
   }
   const show = (name, slowly, standing) => go(VIEWS[name](standing), slowly);
+  /** Goes to look at something, unless we are already close to the middle of it. */
+  function approach(to, w, h) {
+    const there = cam.d < to.d * 1.3 && Math.abs(cam.x - to.x) < w / 2 && Math.abs(cam.y - to.y) < h / 2;
+    if (!there) go(to);
+    return !there;
+  }
+  /** Stops the camera where it is, under a hand. */
+  function grab() {
+    Object.assign(goal, cam);
+    for (const key in speed) speed[key] = 0;
+    limit();
+  }
+  /** One step of a spring that never overshoots from rest. It keeps its speed when the goal or the pull changes. */
+  function travel(dt, k) {
+    const near = cam.d * 0.00012; // a fifth of a pixel
+    let moved = false;
+    for (const key in speed) {
+      const off = cam[key] - goal[key];
+      if (!off && !speed[key]) continue;
+      moved = true;
+      const t = dt / 1000;
+      const push = speed[key] + k * off;
+      const fade = Math.exp(-k * t);
+      const rest = key === 'az' || key === 'el' ? 0.0003 : near;
+      cam[key] = goal[key] + (off + push * t) * fade;
+      speed[key] = (speed[key] - k * push * t) * fade;
+      if (reduceMotion || (Math.abs(cam[key] - goal[key]) < rest && Math.abs(speed[key]) < rest * 20)) {
+        cam[key] = goal[key];
+        speed[key] = 0;
+      }
+    }
+    return moved;
+  }
 
   function aim() {
     const az = cam.az + lean.x;
@@ -334,18 +387,21 @@ async function main() {
 
   /** The room was arranged for a wide screen or a tall one. If it has been turned, start again. */
   function rearrange() {
-    if (!current && (narrow ? camera.aspect > 0.98 : camera.aspect < 0.84)) location.reload();
+    if (!current && (narrow ? aspect() > 0.98 : aspect() < 0.84)) location.reload();
   }
   let turning = 0;
   function resize() {
     view.w = Math.max(1, stage.clientWidth);
-    view.h = Math.max(1, stage.clientHeight);
-    camera.aspect = view.w / view.h;
+    view.over = screenFill.bleed;
+    view.h = Math.max(1, stage.clientHeight - view.over * 2);
+    const whole = view.h + view.over * 2;
+    camera.aspect = view.w / whole;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((TAN * whole) / view.h)); // the window itself always sees FOV
     clearTimeout(turning);
     turning = setTimeout(rearrange, 400);
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    studio.resize(view.w, view.h);
+    studio.resize(view.w, whole);
     limit();
     changed = true;
     if (current) {
@@ -357,7 +413,7 @@ async function main() {
 
   /* A book in hand. `progress` runs from where it lay (0) to open on the page
      (1), and can turn around at any moment. */
-  const single = () => view.w < 760 || camera.aspect < 1.05;
+  const single = () => view.w < 760 || aspect() < 1.05;
   let current = null;
   let progress = 0;
   let wanted = 0;
@@ -367,7 +423,7 @@ async function main() {
 
   function openPose(s) {
     const across = single() ? s.W : s.W * 2;
-    const d = Math.max(s.H / (0.77 * 2 * TAN), across / (0.9 * 2 * TAN * camera.aspect));
+    const d = Math.max(s.H / (0.77 * 2 * TAN), across / (0.9 * 2 * TAN * aspect()));
     const at = vec(single() ? SQUARE / 2 : s.W / 2, 0.05 * d * TAN, -d - s.T / 2 + BOARD);
     return { at: at.applyQuaternion(camera.quaternion).add(camera.position), turn: camera.quaternion };
   }
@@ -392,7 +448,8 @@ async function main() {
     const lid = smooth(span(progress, 0.56, 1));
     aim();
     const to = openPose(s);
-    s.group.position.copy(s.rest.at).addScaledVector(s.out, pull * (s.W + 0.5) * (1 - turn) + turn * (s.W + 0.5)).lerp(to.at, turn);
+    const drawn = s.lift * 0.42 * (1 - pull); // it may have been half out already
+    s.group.position.copy(s.rest.at).addScaledVector(s.out, drawn + pull * (s.W + 0.5) * (1 - turn) + turn * (s.W + 0.5)).lerp(to.at, turn);
     s.group.quaternion.copy(s.rest.turn).slerp(to.turn, turn);
     s.hinge.rotation.y = -Math.PI * lid;
     s.uSelf.value = progress > 0.3 ? -2 : s.slot; // in the hand, nothing stands near it
@@ -410,21 +467,25 @@ async function main() {
     const top = s.H / 2 - SQUARE;
     const at = (px, py) => {
       v.set(px, py, s.T / 2 - BOARD).applyMatrix4(s.group.matrixWorld).project(camera);
-      return [((v.x + 1) / 2) * view.w, ((1 - v.y) / 2) * view.h];
+      return [((v.x + 1) / 2) * view.w, ((1 - v.y) / 2) * (view.h + view.over * 2) - view.over];
     };
     const [x0, y0] = at(left, top);
     const [x1, y1] = at(right, -top);
     return [{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }, isSingle];
   }
 
-  function open(s) {
+  function open(s, walking = false) {
     if (current || mischief.busy) return;
     current = s;
     wanted = 1;
     inviting = false;
     setHover(null);
-    Object.assign(goal, cam); // stand still while reading
-    lean.x = lean.y = 0;
+    // stand still while reading: come gently to a stop, or finish the walk to the shelf
+    if (!walking) {
+      for (const key in speed) goal[key] = cam[key] + speed[key] / NUDGE;
+      tether = NUDGE;
+      limit();
+    }
     for (const mesh of s.meshes) mesh.layers.enable(1);
     remember(s.book);
   }
@@ -440,11 +501,9 @@ async function main() {
   openBook = (id) => {
     const s = states.find((st) => st.book.id === id);
     if (!s || current) return;
-    if (cam.d > 24) {
-      show('shelf');
-      Object.assign(cam, goal);
-    }
-    open(s);
+    const far = cam.d > 24 && !mischief.busy;
+    if (far) show('shelf');
+    open(s, far);
   };
 
   function advance(dt) {
@@ -454,13 +513,17 @@ async function main() {
     hold(current);
     changed = reshade = true;
     if (progress !== wanted) return;
-    if (wanted) reader.open(current.book, ...readerRect(current));
-    else {
+    if (wanted) {
+      current.lift = 0;
+      Object.assign(cam, goal); // all but there already
+      lean.x = lean.y = 0;
+      hold(current);
+      reader.open(current.book, ...readerRect(current));
+    } else {
       const s = current;
       for (const mesh of s.meshes) mesh.layers.disable(1);
       current = null;
       s.uSelf.value = s.slot;
-      s.lift = 0;
       place(s);
       rearrange();
     }
@@ -484,19 +547,25 @@ async function main() {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   function cast(x, y) {
-    ndc.set((x / view.w) * 2 - 1, -(y / view.h) * 2 + 1);
+    ndc.set((x / view.w) * 2 - 1, 1 - ((y + view.over) / (view.h + view.over * 2)) * 2);
     aim();
     camera.clearViewOffset();
     ray.setFromCamera(ndc, camera);
   }
   const touchable = [...proxies, ...room.touchable];
   /** What is under the pointer: a book, or one of the other things, and which side of its middle. */
-  function pick(e) {
-    cast(e.clientX, e.clientY);
+  function pick(x, y) {
+    cast(x, y);
     const [hit] = ray.intersectObjects(touchable, false);
     if (!hit) return {};
     const { state, thing } = hit.object.userData;
     return { state, thing, side: hit.object.worldToLocal(hit.point).x < 0 ? 1 : -1 };
+  }
+
+  /** Is the middle of the tree's crown comfortably on the screen? */
+  function crownInView() {
+    v.set(FICUS.x, 13.7, FICUS.z).project(camera);
+    return Math.abs(v.x) < 0.7 && Math.abs(v.y) * (1 + (view.over * 2) / view.h) < 0.9;
   }
 
   const SAY = {
@@ -534,7 +603,7 @@ async function main() {
     hovered = key;
     stage.style.cursor = key ? 'pointer' : 'grab';
     if (telling) return;
-    if (s) caption2(s.book.title, s.own ? s.book.subtitle : `${s.book.byline} · from my shelf at home`);
+    if (s) caption2(s.book.title, s.book.press ? `${s.book.byline} · one of my favorite books ever` : s.own ? s.book.subtitle : `${s.book.byline} · from my shelf at home`);
     else if (thing) caption2(...SAY[thing]);
     else hush();
   }
@@ -549,7 +618,7 @@ async function main() {
   };
   /** Moves the scene with the hand; sideways also carries you a little way around it. */
   function shift(dx, dy, orbit) {
-    settling = 0;
+    tether = NUDGE;
     const u = unitsPerPixel();
     if (orbit) {
       goal.az -= dx * 0.0052;
@@ -568,18 +637,21 @@ async function main() {
     const u = (2 * TAN * (was - goal.d)) / view.h;
     goal.x += (x - view.w / 2) * u;
     goal.y -= (y - view.h / 2) * u;
-    settling = 0;
+    tether = NUDGE;
     limit();
   }
 
   stage.addEventListener('pointerdown', (e) => {
     if (current) return;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingers.size === 2) {
+    if (fingers.size > 1) {
+      if (fingers.size > 2) return;
+      if (!drag?.moved) grab();
       pinch = spread();
       if (drag) drag.moved = true;
       return;
     }
+    // a finger alone changes nothing: until it moves, this may be a tap
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, orbit: e.button === 2 || e.shiftKey, trail: [] };
   });
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -597,8 +669,10 @@ async function main() {
       shift(now.x - pinch.x, now.y - pinch.y);
       pinch = now;
     } else if (drag && drag.id === e.pointerId) {
-      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
+      const slip = e.pointerType === 'mouse' ? 6 : 12; // a fingertip rolls a little as it taps
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > slip) {
         drag.moved = true;
+        grab();
         drag.x = e.clientX;
         drag.y = e.clientY;
         stage.setPointerCapture?.(e.pointerId);
@@ -622,7 +696,7 @@ async function main() {
       return;
     }
     if (!drag || drag.id !== e.pointerId) return;
-    const { moved, trail, orbit } = drag;
+    const { moved, trail, orbit, sx, sy } = drag;
     drag = null;
     stage.style.cursor = 'grab';
     if (current || e.type === 'pointercancel') return;
@@ -636,13 +710,16 @@ async function main() {
       return;
     }
     if (e.button === 2) return;
-    const { state, thing, side } = pick(e);
+    const { state, thing, side } = pick(sx, sy); // where the finger landed, not where it lifted
+    if (thing === 'ficus' && !crownInView()) show('tree'); // a tall screen shows only its outermost leaves
     if (state?.own) open(state);
-    else if (state || thing === 'tower') show('shelf');
-    else if (thing && mischief.touch(thing, side)) {
+    else if (state || thing === 'tower') {
+      const went = approach(VIEWS.shelf(), 3.6, 40);
+      if (!went && state && e.pointerType !== 'mouse') tell(state.book.title, `${state.book.byline} · from my shelf at home`);
+    } else if (thing && mischief.touch(thing, side)) {
       if (e.pointerType !== 'mouse') tell(...SAY[thing]); // nothing hovers on a touch screen
       const t = room.things.find((it) => it.name === thing);
-      go({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: t.el ?? (t.z ? 0.12 : 0), d: fit(t.w * 1.35, t.h * 1.35) });
+      approach({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: t.el ?? (t.z ? 0.12 : 0), d: fit(t.w * 1.35, t.h * 1.35) }, t.w, t.h);
     }
   };
   addEventListener('pointerup', lift);
@@ -702,37 +779,33 @@ async function main() {
   }
 
   /* ---------- Loop ---------- */
+  const glass = createGlass(studio, stage, [$('.links'), $('.controls'), $('#tidy')]);
   const chase = (from, to, k, rest) => (Math.abs(to - from) < rest ? to : from + (to - from) * k);
   let before = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
     const dt = Math.min(50, now - before);
     before = now;
+    // here rather than when it happens, so that a picture is drawn before the empty canvas is seen
+    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h + view.over * 2 || screenFill.bleed !== view.over) resize();
 
     if (hoverEvent && !drag && !mischief.busy) {
-      const { state, thing } = pick(hoverEvent);
+      const { state, thing } = pick(hoverEvent.clientX, hoverEvent.clientY);
       setHover(state ?? null, thing === 'tower' ? null : thing);
       hoverEvent = null;
     }
-    advance(dt);
-    if (mischief.step(dt)) changed = reshade = true;
-
-    if (!current) {
-      if (now - settling > 4500) settling = 0;
-      const k = 1 - Math.exp(-dt / (reduceMotion ? 1 : drag ? 45 : settling ? 900 : 210));
-      const near = cam.d * 0.00012; // a fifth of a pixel
-      for (const key of ['x', 'y', 'z', 'az', 'el', 'd']) {
-        if (cam[key] === goal[key]) continue;
-        cam[key] = chase(cam[key], goal[key], k, key === 'az' || key === 'el' ? 0.0003 : near);
-        changed = true;
-      }
-      if (lean.x !== lean.tx || lean.y !== lean.ty) {
+    if (!current || progress < 1) {
+      if (travel(dt, drag?.moved || pinch ? HAND : tether)) changed = true;
+      const [tx, ty] = current ? [0, 0] : [lean.tx, lean.ty];
+      if (lean.x !== tx || lean.y !== ty) {
         const l = 1 - Math.exp(-dt / 160);
-        lean.x = chase(lean.x, lean.tx, l, 0.0003);
-        lean.y = chase(lean.y, lean.ty, l, 0.0003);
+        lean.x = chase(lean.x, tx, l, 0.0003);
+        lean.y = chase(lean.y, ty, l, 0.0003);
         changed = true;
       }
     }
+    advance(dt);
+    if (mischief.step(dt)) changed = reshade = true;
     invite(now);
     for (const s of states) {
       const to = Math.max(s === hovered ? 1 : 0, nudge(s, now));
@@ -750,22 +823,19 @@ async function main() {
       aim();
       camera.clearViewOffset();
     }
-    studio.render(now, changed, { reshade, turning, hero: current, open: smooth(span(progress, 0.1, 0.8)) });
+    studio.render(now, changed, { reshade, turning, glass: glass.step(), hero: current, open: smooth(span(progress, 0.1, 0.8)) });
     changed = reshade = false;
   }
 
   states.forEach(place);
   resize();
-  new ResizeObserver(() => {
-    if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) resize();
-  }).observe(stage);
   const asked = new URLSearchParams(location.search).get('view');
   show(asked === 'shelf' ? 'shelf' : 'room');
   Object.assign(cam, goal);
   if (!asked && !reduceMotion && !location.hash) {
     // start a step back and to one side, then settle
-    Object.assign(cam, { az: goal.az - 0.3, el: goal.el + 0.06, d: Math.min(72, goal.d * 1.14) });
-    settling = performance.now();
+    Object.assign(cam, { az: goal.az - 0.3, el: goal.el + 0.06, d: farthest() });
+    tether = DRIFT;
   }
   window.shelfSettled = studio.settled; // lets a screenshot wait for a finished picture
   requestAnimationFrame((now) => {
@@ -777,4 +847,5 @@ async function main() {
 }
 
 let closeBook = () => {};
+document.addEventListener('touchstart', () => {}, { passive: true }); // Safari shows :active only to pages that listen
 main();

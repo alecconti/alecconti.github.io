@@ -74,9 +74,17 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     });
   }
 
+  // the briefcase bulges, and its buckles stand out further still; whatever leans on it rests on those
+  const BUCKLES = 0.26;
+  const padded = {
+    at: P(0, 0, BUCKLES / 2).applyQuaternion(briefcase.turn).add(briefcase.at),
+    turn: briefcase.turn,
+    half: P(0, 0, BUCKLES / 2).add(briefcase.half),
+  };
+
   const start = () =>
     (engine ??= import('./physics.js')
-      .then(({ createPhysics }) => createPhysics({ solid: [briefcase, basket, ...furniture], loose: [...parts, ...pictures], hit }))
+      .then(({ createPhysics }) => createPhysics({ solid: [padded, basket, ...furniture], loose: [...parts, ...pictures], hit }))
       .then((made) => (world = made))
       .catch(() => (engine = null))); // it never arrived, so everything stays put
 
@@ -182,8 +190,9 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     pokes[p.name] = null;
     show('room');
     tell(LAST_WORDS[p.name]);
-    // its foot kicks out from the wall, so that it slides down and stays leaning there
-    release([p], () => ({ v: P(side * 1.4, 0, 2.2), w: P(p.half.y > 3 ? -0.9 : -0.6, 0, THREE.MathUtils.clamp(p.spin + side * 0.6, -2.2, 2.2)) }));
+    // its foot kicks out from the wall, so that it slides down and stays leaning there, face
+    // out. (Much less or more, and it comes to rest on its face, showing only brown paper.)
+    release([p], () => ({ v: P(side * 0.8, 0, 2.2), w: P(-2, 0, THREE.MathUtils.clamp(p.spin * 0.55 + side * 0.2, -1.2, 1.2)) }));
     p.spin = 0;
   }
 

@@ -18,7 +18,7 @@ Outside work I built [Lexicon](https://lexicon-dusky-kappa.vercel.app), because 
 
 ### Where to start
 
-- **Agents**, for what I’ve handed over and what I haven’t.
+- **Agents**, for the two I built at PNC.
 - **PNC**, for the statistics.
 - **AirPod Mouse**, for answering Claude Code by nodding.
 - **The notebooks**, for what I’m reading. They come straight from Lexicon, so they include the words I had to look up.
@@ -53,22 +53,23 @@ Java, C, Docker, TensorFlow, Power BI, GitHub Copilot SDK
 - [linkedin.com/in/alecconti](https://linkedin.com/in/alecconti)
 - [github.com/alecconti](https://github.com/alecconti)
 
-## Agents: What I’ve handed over, and what I haven’t
+## Agents: Two I built at PNC
 
 https://alecconti.vercel.app/#agents
 
 ### Agents
 
-I build agents for work people already do by hand. The part worth thinking about is what not to give them: which calls should stay with a person, and which with plain code.
+I’ve built two agents at PNC. One runs the models that estimate how long customers will stay. The other helps write the documents that show whether a model still works.
 
-### The retention agent
+### The retention modeling agent
 
 PNC · designed and owned
 
-Runs marketing’s retention modeling workflow for retail deposit products. It replaced **about 20 Jupyter notebooks** with one tool and a shareable dashboard.
+It runs marketing’s retention modeling workflow for retail deposit products. That work used to be spread over **about 20 Jupyter notebooks**. Now it’s one tool, with a dashboard people can share.
 
-- Prototyped in GitHub Copilot CLI, then moved to Microsoft 365 Copilot so the whole team could use it.
-- The models it runs are described in the PNC book.
+I prototyped it in GitHub Copilot CLI, then moved it to Microsoft 365 Copilot so the whole team could use it. The models it runs are described in the PNC book.
+
+I’m now extending it to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.
 
 GitHub Copilot CLI, Microsoft 365 Copilot, Python
 
@@ -76,38 +77,13 @@ GitHub Copilot CLI, Microsoft 365 Copilot, Python
 
 PNC · built
 
-A backtesting report needs charts, text, and the exact model code behind them. The agent only does the search: it finds the code. The tool around it regenerates the charts and text for **about 10 reports**.
+A backtesting report is full of charts and text, and each piece comes from model code somewhere. To produce the report again, you first have to find that code.
 
-It replaced an unreliable vendor tool, and the reports now take fewer people to produce.
+The agent does the finding. It looks for the source code behind each report and matches it to the code that generates the document. The tool then regenerates the charts and text.
+
+It covers **about 10 reports** and replaced an unreliable vendor tool. The reports now take fewer people to produce.
 
 Node.js, FastAPI, GitHub Copilot CLI
-
-### AirPod Mouse
-
-Personal · working prototype
-
-Claude Code asks permission, your AirPods read the question aloud, and you nod or shake your head. It has its own book on this shelf.
-
-Claude Code hooks, Claude API, Python, Swift
-
-### Lexicon’s capture
-
-Personal · live
-
-Not an agent, on purpose. You say a quote or an idea out loud, and one model call transcribes it, finds the source, splits it into notes and links them to what is already there.
-
-- Plain rules, not the model, decide when to stop and ask. It asks before creating a source, or when the model is guessing.
-- The model is told not to paraphrase. Undo takes back everything it just saved.
-- If one model is slow or fails, the next one starts beside it, and there is a daily cap on calls.
-
-TypeScript, Gemini, Next.js
-
-### What I’ve learned
-
-- **Give the agent the search and keep the arithmetic in code you can test.** The documentation agent finds the code. The tool around it draws the charts.
-- **Ask only when the answer changes what happens next.** Lexicon files a quote from a book it knows without asking. It asks before adding a new book.
-- **Prototype where you work, then ship where the team already is.** The retention agent began in my terminal and ended up in Microsoft 365 Copilot.
-- **When a signal is unsure, don’t guess.** If AirPod Mouse can’t read a nod, it asks once more, then hands the question back to the screen.
 
 ## PNC: Quantitative Analyst, since 2025
 
@@ -180,6 +156,54 @@ An investment manager based in Pittsburgh.
 ### Tools
 
 Python, SQL, Azure Databricks, NewsAPI
+
+## Let’s Meet: A time that works for everyone
+
+https://alecconti.vercel.app/#lets-meet
+
+### Let’s Meet
+
+A simpler when2meet for friends, built for phones. Send one link, and see when everyone is free.
+
+There are no accounts and nothing to install. [Plan something](https://lets-meet-wine.vercel.app).
+
+### Three steps
+
+- **Ask**: Name the plan, tap the dates that could work, and send the link.
+- **Paint**: Everyone types their name and drags over the times they’re free.
+- **Meet**: The page shows the best time, and who can make it.
+
+It works for a dinner, where you need a day and a time, or for a trip, where you only need the days.
+
+### Painting
+
+- There are two brushes: **Free** and **If needed**. Anything left blank means you can’t.
+- Drag across several days at once. Start on a time you’ve already marked, and the same stroke clears it.
+- On a phone, a finger on the grid paints. There’s room on both sides for a thumb to scroll.
+- Answers save as you go. If the connection drops, it keeps trying while the page is open.
+
+### What “best” means
+
+The best time is the one the most people can make **from start to finish**. For a two-hour dinner, being free for the first half hour doesn’t count.
+
+- Ties go to the time with the fewest “if needed” answers, then to the longest opening, then to the soonest.
+- It also names who can’t come, and offers up to two other times.
+- Tap any square to see who is free then.
+
+### Small things
+
+- The link’s preview in a group chat is a picture of the possible days. Once there’s a best time, a new preview shows that instead.
+- Whoever made the plan can add days later. People who already answered are asked only about the new ones, and until they reply they count as “no reply”, not “can’t”.
+- If you’re in another time zone, your own time appears in brackets beside the plan’s.
+- An evening can run until 2 AM and still belong to the day it started.
+
+### How it’s built
+
+- A Next.js app on Vercel, with a Postgres database.
+- Each half hour is stored as a single number, the day and the time together.
+- The link is the only key. It’s random and hidden from search engines, but anyone who has it can answer, or change an answer. That suits friends, not secrets.
+
+Next.js, React, TypeScript, Postgres, Vercel
 
 ## AirPod Mouse: Answer an agent by nodding
 
@@ -281,6 +305,34 @@ Python, Streamlit, NewsAPI
 The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.
 
 Three.js, JavaScript, CSS
+
+## Anna Karenina: Leo Tolstoy
+
+https://alecconti.vercel.app/#anna-karenina
+
+### Anna Karenina
+
+Leo Tolstoy
+
+One of my favorite books ever.
+
+#### How it opens
+
+Happy families are all alike; every unhappy family is unhappy in its own way.
+
+## Infinite Jest: David Foster Wallace
+
+https://alecconti.vercel.app/#infinite-jest
+
+### Infinite Jest
+
+David Foster Wallace
+
+One of my favorite books ever.
+
+#### How it opens
+
+I am seated in an office, surrounded by heads and bodies.
 
 ## Notebooks
 

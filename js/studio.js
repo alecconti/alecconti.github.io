@@ -7,6 +7,7 @@ import { bakeMaterials } from './textures.js';
 import { BOARD, JOINT, SQUARE } from './geometry.js';
 
 export const MAX_BOXES = 59;
+export const PANES = 3; // of glass, floating over the picture
 /** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower, two pictures, the chair, its table, the lamp. */
 export const ELSEWHERE = MAX_BOXES - 9;
 /** The ceiling fan never stops, so it has a layer to itself and is laid over the finished picture. */
@@ -218,10 +219,10 @@ const SURFACE = {
       uniform vec4 uArt; // origin u, origin v, 1/width, 1/height
       uniform vec3 uFoil, uEnd;
       uniform vec3 uSize;
-      uniform float uGloss, uHasArt, uShine;
+      uniform float uGloss, uHasArt, uShine, uPrint; // uPrint: the art is a picture in colour, not foil
       float art(vec2 f, float bias) {
         vec2 q = (f - uArt.xy) * uArt.zw;
-        if (uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
+        if (uPrint > 0.5 || uHasArt < 0.5 || vPart < 0.5 || vPart > 1.5 || q.x < 0.005 || q.x > 0.995 || q.y < 0.005 || q.y > 0.995) return 0.0;
         return texture2D(tArt, q, bias).r;
       }
       float gFoil = 0.0, gGroove = 0.0, gEnd = 0.0; vec3 gWeave;`,
@@ -232,6 +233,7 @@ const SURFACE = {
       if (vPart > 0.5 && vPart < 1.5 && uSize.z > 0.5) gGroove = 0.5 - 0.5 * cos(6.2831853 * clamp(vFlat.x / ${JOINT.toFixed(3)}, 0.0, 1.0));
       vec3 dyed = diffuseColor.rgb * mix(0.80, 1.16, gWeave.g) * mix(0.62, 1.12, gWeave.r) * mix(0.96, 1.05, gWeave.b);
       diffuseColor.rgb = mix(dyed, diffuseColor.rgb, uGloss);
+      if (uPrint > 0.5 && vPart > 0.5 && vPart < 1.5) diffuseColor.rgb = texture2D(tArt, clamp((vFlat - uArt.xy) * uArt.zw, 0.003, 0.997), -0.6).rgb;
       // stamping leaves the odd thread uncovered
       float wornOff = smoothstep(0.03, 0.2, gWeave.r + gWeave.b * 0.2);
       gFoil *= mix(mix(0.72, 1.0, wornOff), 1.0, uGloss);
@@ -782,20 +784,54 @@ export function createStudio(stage, look) {
        gl_FragColor = vec4(c / 28.0 * uDim, 1.0);
      }`,
   );
+  const glass = {
+    uPane: { value: Array.from({ length: PANES }, () => new THREE.Vector4()) },
+    uShow: { value: new Array(PANES).fill(0) },
+    uPoints: { value: new THREE.Vector2(1, 1) },
+    uTint: { value: look.dark ? new THREE.Vector4(0.03, 0.022, 0.016, 0.62) : new THREE.Vector4(1, 0.98, 0.94, 0.34) },
+  };
   const develop = pass(
-    { tFilm: { value: null }, tFan: { value: fanRT.texture }, uFan: { value: new THREE.Vector4() }, uFanPart: { value: new THREE.Vector2(1, 1) }, uVignette: { value: look.vignette } },
+    { tFilm: { value: null }, tFan: { value: fanRT.texture }, uFan: { value: new THREE.Vector4() }, uFanPart: { value: new THREE.Vector2(1, 1) }, uVignette: { value: look.vignette }, ...glass },
     `uniform sampler2D tFilm, tFan; uniform vec4 uFan; uniform vec2 uFanPart; uniform float uVignette; // uFan: where on the screen it is, and its size
+     uniform vec4 uPane[${PANES}], uTint; uniform float uShow[${PANES}]; uniform vec2 uPoints;
      float n(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+     // the room, with the fan laid over it
+     vec3 whole(vec2 at) {
+       vec3 c = texture2D(tFilm, at).rgb;
+       vec2 f = (at - uFan.xy) / max(uFan.zw, 1e-6);
+       if (uFan.z <= 0.0 || min(f.x, f.y) < 0.0 || max(f.x, f.y) > 1.0) return c;
+       vec4 over = textureLod(tFan, f * uFanPart, 0.0);
+       return c * (1.0 - over.a) + min(over.rgb, vec3(6.0));
+     }
+     vec3 film(vec2 at) { return whole(vec2(at.x, uPoints.y - at.y) / uPoints); }
+     // A pill of glass, thick in the middle and rounded off at the rim, where it
+     // bends the room hardest and splits its colours a little. pane: middle, half size.
+     vec3 through(vec3 c, vec2 at, vec4 pane, float show) {
+       vec2 p = at - pane.xy;
+       float r = min(pane.z, pane.w);
+       vec2 out_ = p - clamp(p, r - pane.zw, pane.zw - r); // from the line down its middle
+       float far = length(out_);
+       if (show <= 0.0 || far > r + 1.0) return c;
+       vec2 dir = out_ / max(far, 1e-3);
+       float rim = clamp(far / r, 0.0, 1.0);
+       vec2 bend = -dir * r * 1.15 * pow(rim, 4.0);
+       vec3 g = vec3(0.0);
+       float phi = 6.2831853 * n(gl_FragCoord.xy);
+       for (int i = 0; i < 12; i++) {
+         float t = float(i) * 2.39996 + phi;
+         vec2 soft = at + 4.0 * sqrt((float(i) + 0.5) / 12.0) * vec2(cos(t), sin(t));
+         g += vec3(film(soft + bend * 0.9).r, film(soft + bend).g, film(soft + bend * 1.1).b);
+       }
+       g /= 12.0;
+       g = max(mix(vec3(dot(g, vec3(0.2126, 0.7152, 0.0722))), g, 1.35), 0.0);
+       g = mix(g, uTint.rgb, uTint.a);
+       g += uTint.rgb * 0.3 * pow(rim, 7.0) * abs(dot(dir, vec2(0.6, 0.8))); // light caught at two corners
+       return mix(c, g, show * (1.0 - smoothstep(r - 0.5, r + 0.5, far)));
+     }
      void main() {
        vec2 q = (vUv - 0.5) * vec2(1.0, 0.9);
-       vec3 c = texture2D(tFilm, vUv).rgb;
-       if (uFan.z > 0.0) {
-         vec2 f = (vUv - uFan.xy) / uFan.zw;
-         if (min(f.x, f.y) >= 0.0 && max(f.x, f.y) <= 1.0) {
-           vec4 over = texture2D(tFan, f * uFanPart);
-           c = c * (1.0 - over.a) + min(over.rgb, vec3(6.0));
-         }
-       }
+       vec3 c = whole(vUv);
+       for (int i = 0; i < ${PANES}; i++) c = through(c, vec2(vUv.x, 1.0 - vUv.y) * uPoints, uPane[i], uShow[i]);
        c *= 1.0 - uVignette * smoothstep(0.12, 0.62, dot(q, q) * 1.9);
        gl_FragColor = vec4(c, 1.0);
        #include <tonemapping_fragment>
@@ -859,28 +895,34 @@ export function createStudio(stage, look) {
   }
 
   /* Pixels drawn per point on the screen: as many as it has, or as many as this
-     machine can keep up with, which is fewer while things move. */
+     machine can keep up with, which is fewer while things move. Only the film
+     changes size: resizing the canvas itself can flicker. */
   const sharpest = Math.min(devicePixelRatio || 1, 2);
-  const coarsest = Math.min(sharpest, 0.65);
+  const coarsest = Math.min(sharpest, coarse ? 1 : 0.65);
   let ratio = sharpest;
   let moving = sharpest;
   let resting = sharpest;
   let size = [4, 4];
+  renderer.setPixelRatio(sharpest);
   function resize(w, h) {
     size = [w, h];
-    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
+    defocus.uniforms.uAspect.value = w / h;
+    load();
+  }
+  /** Puts film of the right size in the camera. */
+  function load() {
+    const [w, h] = size;
     const [W, H] = [Math.round(w * ratio), Math.round(h * ratio)];
     for (const rt of [frameRT, sum, sumNext]) rt.setSize(W, H);
     room?.setSize(W, H);
     fanRT.setSize(4, 4); // it grows back to what it needs
-    defocus.uniforms.uAspect.value = w / h;
     still = 0;
   }
   function draw(at) {
     if (Math.abs(at - ratio) < 0.01) return;
     ratio = at;
-    resize(...size);
+    load();
   }
 
   let still = 0;
@@ -889,6 +931,8 @@ export function createStudio(stage, look) {
   let last = 0;
   let pace = 16;
   let slow = 0;
+  let trial = null; // how fast it went before we started drawing less
+  let usual = 0; // ms a frame takes here however little is drawn: a phone saving power shows only 30 a second
   /** Finds out how much this machine can draw, from how long it has been taking. */
   function keepUp(now, moved) {
     if (moved !== wasMoving) last = slow = 0;
@@ -898,8 +942,19 @@ export function createStudio(stage, look) {
     if (moved) {
       if (!ms) return;
       pace += (ms - pace) * 0.15;
-      slow = ms > 26 ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
-      if (slow < 14 || moving === coarsest) return;
+      slow = ms > Math.max(26, usual * 1.3) ? slow + Math.min(4, ms / 32) : Math.max(0, slow - 0.5);
+      if (slow < 14) return;
+      trial ??= { pace, moving };
+      if (moving < trial.moving * 0.72 && pace > trial.pace * 0.85) {
+        // half the pixels and no faster, so it isn't the drawing
+        usual = pace;
+        moving = trial.moving;
+        trial = null;
+        draw(moving);
+        last = slow = 0;
+        return;
+      }
+      if (moving === coarsest) return;
       moving = Math.max(coarsest, moving * Math.min(0.85, Math.sqrt(22 / pace)));
       draw(moving);
     } else if (!rested) {
@@ -925,7 +980,8 @@ export function createStudio(stage, look) {
    * Draws a frame. `moved` starts a new exposure; otherwise frames add up until
    * the picture has settled, and then only the fan is, for as long as it turns.
    * frame.reshade redraws the shadows, needed only when an object has moved.
-   * frame.turning says that the fan has moved.
+   * frame.turning says that the fan has moved, and frame.glass that the glass
+   * did. Neither needs a new exposure.
    */
   function render(now, moved, frame) {
     if (moved) {
@@ -934,10 +990,10 @@ export function createStudio(stage, look) {
       draw(moving);
     }
     if (still >= SETTLE) {
+      const turned = frame.turning && drawFan();
+      if (turned || frame.glass) blit(develop, null);
       last = 0;
-      if (!frame.turning || !drawFan()) return false;
-      blit(develop, null);
-      return true;
+      return turned;
     }
     keepUp(now, moved);
 
@@ -999,8 +1055,11 @@ export function createStudio(stage, look) {
     boxes.needsUpdate = true;
   }
 
+  blit(defocus, frameRT); // prepared now, or the first book to be opened would stick
+  renderer.setRenderTarget(null);
+
   const studio = {
-    renderer, scene, camera, material, shared, fan, resize, render, setBox, clearBox,
+    renderer, scene, camera, material, shared, fan, resize, render, setBox, clearBox, glass,
     wake() {}, // set by whoever draws: something changed by itself
     around: (...a) => shared.uAround.value.set(...a),
     settled: (frames = SETTLE) => still >= frames,
