@@ -85,6 +85,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const span = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
+// The room fades in and the loader fades out, then goes
+function arrived() {
+  document.body.classList.add('ready');
+  setTimeout(() => $('#loader')?.remove(), 600);
+}
+
 async function main() {
   const arriving = loadFeed(); // while the fonts load
   await Promise.race([
@@ -126,7 +132,8 @@ async function main() {
   }
   if (!studio) {
     // no room, then: the books stand in a row, and open on the page
-    document.body.classList.add('no-webgl', 'ready');
+    document.body.classList.add('no-webgl');
+    arrived();
     const lay = () => {
       const [vw, vh] = [innerWidth, innerHeight];
       const one = vw < 760;
@@ -756,11 +763,14 @@ async function main() {
   window.shelfSettled = studio.settled; // lets a screenshot wait for a finished picture
   requestAnimationFrame((now) => {
     tick(now);
-    document.body.classList.add('ready');
+    arrived();
   });
 
   setTimeout(fromHash, 400);
 }
 
 let closeBook = () => {};
-main();
+main().catch((err) => {
+  arrived(); // nothing more is coming, so don't say it's loading
+  throw err;
+});

@@ -11,6 +11,7 @@
   --glass-edge: rgba(255, 255, 255, .55);
   --on-wall: #2a2722;
   --ease: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --foot: max(22px, env(safe-area-inset-bottom));
   --head: max(18px, env(safe-area-inset-top));
   --side: max(16px, 2.2vw);
@@ -56,6 +57,24 @@ button svg { display: block; margin: auto; }
 body.ready #stage { opacity: 1; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
+/* Three books, taken down and put back in turn, until the room is ready. Only
+   transform and opacity move, so it stays smooth while the room is being built.
+   It waits a moment before showing: a quick visit never sees it. */
+#loader {
+  position: fixed; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: flex-end; gap: 3px; padding-bottom: 4px; pointer-events: none;
+  animation: loader-in 400ms var(--ease) 300ms backwards; transition: opacity 300ms var(--ease);
+}
+#loader::after { content: ""; position: absolute; inset: auto -9px 0; height: 1.5px; border-radius: 1px; background: var(--on-wall); opacity: .35; }
+#loader i { width: 9px; height: 36px; border-radius: 1.5px; background: #22379a; animation: loader-book 1.5s var(--ease-in-out) infinite; }
+#loader i:nth-child(2) { width: 7px; height: 31px; background: #b4532a; animation-delay: 160ms; }
+#loader i:nth-child(3) { width: 10px; height: 34px; background: #2f4a3a; animation-delay: 320ms; }
+:root[data-look="night"] #loader i { filter: brightness(1.7); }
+body.ready #loader { opacity: 0; animation: none; }
+@keyframes loader-in { from { opacity: 0; } }
+@keyframes loader-book { 0%, 70%, 100% { transform: none; } 35% { transform: translateY(-12px); } }
+@keyframes loader-pulse { 0%, 70%, 100% { opacity: 1; } 35% { opacity: .4; } }
+@media (scripting: none) { #loader { display: none; } }
 
 /* Controls float over the room as panes of frosted glass. */
 .links, .controls, #tidy, .close, .reader-bar {
@@ -265,4 +284,5 @@ body.no-webgl.reading :is(.sr-only, #book-list) { opacity: 0; pointer-events: no
 }
 @media (prefers-reduced-motion: reduce) {
   #caption, .spread { transition-duration: 1ms; }
+  #loader i { animation-name: loader-pulse; }
 }
