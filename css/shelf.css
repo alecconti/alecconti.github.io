@@ -1,5 +1,5 @@
 :root {
-  --bg: #cbc7c0;
+  --bg: #c4a679;
   --ink: #23211d;
   --muted: #5a5348;
   --line: rgba(35, 33, 29, .14);
@@ -138,6 +138,7 @@ body.reading :is(.masthead, .shelf-controls, #caption) { opacity: 0; pointer-eve
 .list-spine { display: block; padding: 5px 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .list-spine small { margin-left: 8px; color: var(--muted); font-style: italic; }
 
+body.no-webgl { --muted: #40392d; } /* straight on the wall colour */
 body.no-webgl :is(#stage, .shelf-controls) { display: none; }
 body.no-webgl .sr-only { position: fixed; left: var(--side); top: 90px; width: auto; height: auto; margin: 0; clip: auto; font-size: 40px; font-weight: 400; }
 body.no-webgl #book-list {

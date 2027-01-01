@@ -6,10 +6,12 @@ import * as THREE from './vendor/three.module.min.js';
 import { bakeMaterials } from './textures.js';
 import { BOARD, JOINT, SQUARE } from './geometry.js';
 
-export const MAX_BOXES = 56;
+export const MAX_BOXES = 59;
 export const PANES = 3; // of glass, floating over the picture
-/** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower, two pictures. */
-export const ELSEWHERE = MAX_BOXES - 6;
+/** The last boxes: the briefcase, the ficus basket, the cactus pot, the foot of the tower, two pictures, the chair, its table, the lamp. */
+export const ELSEWHERE = MAX_BOXES - 9;
+/** The ceiling fan never stops, so it has a layer to itself and is laid over the finished picture. */
+export const FAN_LAYER = 2;
 const SETTLE = 40; // frames averaged once still
 
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -75,6 +77,10 @@ const NEARBY = /* glsl */ `
   uniform float uWindow;
   uniform vec3 uRoom; // left wall, right wall, ceiling
   uniform vec3 uHeart; // middle of the ficus
+  uniform vec3 uBounce; // what the sunlit floor sends back up
+  uniform float uLift; // how much of that this surface gets
+  uniform vec4 uLamp; // the floor lamp, and how bright it is
+  uniform vec3 uLampColor;
   varying vec3 vWorld;
   varying vec3 vLocal;
   varying vec2 vFlat;
@@ -292,11 +298,11 @@ const SURFACE = {
       }`,
     end: '',
   },
-  // painted drywall, with the rolled-on texture you see in raking light
+  // the ceiling: painted plaster, with the rolled-on texture you see in raking light
   paint: {
-    pars: 'uniform sampler2D tPlaster;',
+    pars: 'uniform sampler2D tPlaster; uniform vec2 uFanAt;',
     color: /* glsl */ `
-      vec2 pUv = (abs(vGeo.x) > 0.5 ? vWorld.zy : (abs(vGeo.y) > 0.5 ? vWorld.xz : vWorld.xy)) * 0.11;
+      vec2 pUv = vWorld.xz * 0.11;
       vec3 pl = texture2D(tPlaster, pUv).rgb;
       float roll = texture2D(tPlaster, pUv * 5.0).b;
       diffuseColor.rgb *= 0.975 + 0.05 * pl.g;`,
@@ -306,54 +312,173 @@ const SURFACE = {
       {
         const float e = 1.0 / 1024.0;
         vec2 g = vec2(texture2D(tPlaster, pUv * 5.0 + vec2(e, 0.0)).b, texture2D(tPlaster, pUv * 5.0 + vec2(0.0, e)).b) - roll;
-        g += (vec2(texture2D(tPlaster, pUv + vec2(3.0 * e, 0.0)).r, texture2D(tPlaster, pUv + vec2(0.0, 3.0 * e)).r) - pl.r) * 0.5;
-        vec3 bump = abs(vGeo.x) > 0.5 ? vec3(0.0, g.y, g.x) : vec3(g, 0.0);
-        normal = normalize(normal - (viewMatrix * vec4(bump, 0.0)).xyz * 0.1);
+        normal = normalize(normal - (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1);
       }`,
-    ao: 'ambientOcclusionLocal *= cornerShade(vWorld, vGeo);',
+    // the blades take a little light from the plaster above them, evenly, since they go round
+    ao: 'ambientOcclusionLocal *= cornerShade(vWorld, normalize(vZAxis)) * (1.0 - 0.2 * exp(-pow(distance(vWorld.xz, uFanAt) / 6.0, 4.0)));',
     end: '',
   },
-  floor: {
-    pars: 'uniform sampler2D tOak; vec4 gOak; float gSeam;',
+  // grasscloth: reeds woven by hand and pasted up in strips, no two quite the same colour
+  grasscloth: {
+    pars: 'uniform sampler2D tGrass, tPlaster; vec4 gReed; float gJoin;',
     color: /* glsl */ `
-      float row = floor(vWorld.z / 1.75);
-      float stagger = fract(sin(row * 91.7) * 431.3) * 12.0;
-      float col = floor((vWorld.x + stagger) / 12.0);
-      float id = fract(sin(dot(vec2(row, col), vec2(12.99, 78.23))) * 43758.5);
-      vec2 inPlank = vec2(mod(vWorld.x + stagger, 12.0), mod(vWorld.z, 1.75));
-      vec2 fUv = vec2(inPlank.x / 13.0 + id * 7.3, inPlank.y / 6.5 + id * 3.1);
-      gOak = texture2D(tOak, fUv);
-      float seam = min(min(inPlank.y, 1.75 - inPlank.y), min(inPlank.x, 12.0 - inPlank.x));
-      gSeam = 1.0 - smoothstep(0.0, 0.02 + fwidth(seam), seam);
-      vec3 grey = mix(gOak.rgb, vec3(dot(gOak.rgb, vec3(0.3, 0.55, 0.15))), 0.62);
-      diffuseColor.rgb = grey * vec3(0.74, 0.67, 0.60) * mix(0.72, 0.98, id) * (1.0 - 0.6 * gSeam);`,
-    rough: 'roughnessFactor = 0.46 - (gOak.a - 0.6) * 0.3 + 0.3 * gSeam;',
+      vec3 facing = normalize(vZAxis);
+      float along = abs(facing.x) > 0.5 ? vWorld.z + 3.1 : vWorld.x + 2.6;
+      float strip = floor(along / 9.1);
+      float sid = fract(sin(strip * 78.23 + facing.x * 9.0) * 437.58);
+      float into = along - strip * 9.1;
+      gJoin = 1.0 - smoothstep(0.012, 0.03 + fwidth(along), min(into, 9.1 - into));
+      vec2 gUv = vec2(along * 0.19, vWorld.y * 0.25) + vec2(sid * 5.3, sid * 2.7);
+      gReed = texture2D(tGrass, gUv);
+      vec4 broad = texture2D(tGrass, gUv * vec2(0.16, 0.13) + 0.37);
+      float cloudy = texture2D(tPlaster, vec2(along, vWorld.y) * 0.03 + sid).g;
+      float tone = (gReed.g - 0.5) * 0.46 + (broad.g - 0.5) * 0.14 + (cloudy - 0.45) * 0.22 + (sid - 0.5) * 0.07;
+      diffuseColor.rgb *= mix(0.68, 1.1, gReed.r) * (1.0 + tone);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.28, 1.2, 1.02), gReed.b * 0.6);
+      diffuseColor.rgb *= 1.0 - 0.14 * gJoin;`,
+    rough: 'roughnessFactor = 0.78 - 0.2 * gReed.a * gReed.r;', // dry, with a little silk to it
     metal: '',
     normal: /* glsl */ `
       {
         const float e = 1.0 / 1024.0;
-        float g = texture2D(tOak, fUv + vec2(0.0, e)).a - gOak.a;
-        normal = normalize(normal - (viewMatrix * vec4(0.0, 0.0, g * 0.3, 0.0)).xyz);
+        vec2 g = vec2(texture2D(tGrass, gUv + vec2(e, 0.0)).r, texture2D(tGrass, gUv + vec2(0.0, e)).r) - gReed.r;
+        vec3 bump = (abs(facing.x) > 0.5 ? vec3(0.0, g.y, g.x) : vec3(g, 0.0)) * 0.55;
+        normal = normalize(normal - (viewMatrix * vec4(bump, 0.0)).xyz);
       }`,
-    ao: 'ambientOcclusionLocal *= cornerShade(vWorld, vGeo) * 0.95;',
+    ao: 'ambientOcclusionLocal *= cornerShade(vWorld, facing);',
     end: '',
   },
-  // shag: a stack of shells, each showing only the strands tall enough to reach it
-  shag: {
-    pars: 'uniform sampler2D tPlaster;',
+  // walnut, laid in chevrons that point at the window side of the room
+  floor: {
+    pars: 'uniform sampler2D tOak; vec4 gOak; float gSeam; vec2 gTilt;',
     color: /* glsl */ `
-      vec2 lean = (texture2D(tPlaster, vWorld.xz * 0.06).rg - 0.45) * 0.55;
-      vec2 tuft = (vWorld.xz + lean * vPart) * 9.0;
+      const float COL = 6.2, BOARD_W = 1.15, R = 0.70710678;
+      float col = floor(vWorld.x / COL);
+      float side = mod(col, 2.0) < 0.5 ? 1.0 : -1.0;
+      float lx = vWorld.x - (col + 0.5) * COL;
+      vec2 onBoard = vec2(lx - side * vWorld.z, vWorld.z + side * lx) * R; // along it, and across
+      float row = floor(onBoard.y / BOARD_W);
+      float id = fract(sin(dot(vec2(row, col), vec2(12.99, 78.23))) * 43758.5);
+      float id2 = fract(id * 91.7);
+      float in1 = onBoard.y - row * BOARD_W;
+      vec2 fUv = vec2(onBoard.x / 11.0 + id * 7.3, in1 / 5.2 + id2 * 3.1);
+      // the boards turn at every seam, but the size of a pixel doesn't
+      vec2 wx = dFdx(vWorld.xz), wy = dFdy(vWorld.xz);
+      gOak = textureGrad(tOak, fUv, vec2((wx.x - side * wx.y) / 11.0, (wx.y + side * wx.x) / 5.2) * R, vec2((wy.x - side * wy.y) / 11.0, (wy.y + side * wy.x) / 5.2) * R);
+      float px = length(abs(wx) + abs(wy)) * 0.6;
+      float seam = min(min(in1, BOARD_W - in1), (COL * 0.5 - abs(lx)) * R);
+      gSeam = (1.0 - smoothstep(0.008, 0.02 + px, seam)) * min(1.0, 0.05 / (0.02 + px));
+      float grain = dot(gOak.rgb, vec3(0.5, 0.35, 0.15));
+      vec3 walnut = mix(vec3(0.022, 0.0105, 0.006), vec3(0.128, 0.070, 0.038), smoothstep(0.16, 0.62, grain));
+      walnut = mix(walnut, walnut * vec3(1.18, 1.0, 0.82), id2);
+      diffuseColor.rgb = walnut * mix(0.72, 1.3, id) * (1.0 + 0.1 * side) * (1.0 - 0.72 * gSeam);
+      gTilt = (vec2(id, id2) - 0.5) * 0.02;`,
+    rough: 'roughnessFactor = 0.4 - (gOak.a - 0.6) * 0.25 + 0.35 * gSeam;',
+    metal: '',
+    normal: /* glsl */ `
+      {
+        const float e = 1.0 / 1024.0;
+        float g = (texture2D(tOak, fUv + vec2(0.0, e)).a - gOak.a) * 0.18;
+        normal = normalize(normal + (viewMatrix * vec4(gTilt.x - g * side * R, 0.0, gTilt.y - g * R, 0.0)).xyz);
+      }`,
+    ao: 'ambientOcclusionLocal *= cornerShade(vWorld, normalize(vZAxis)) * 0.95;',
+    end: '',
+  },
+  // a wool rug: a stack of shells, each showing only the tufts tall enough to
+  // reach it, dyed in half and quarter circles
+  wool: {
+    pars: /* glsl */ `
+      uniform sampler2D tPlaster;
+      uniform vec4 uRug; // left, back, right, front
+      const vec3 DYES[6] = vec3[6](
+        vec3(0.74, 0.64, 0.48),    // undyed
+        vec3(0.016, 0.014, 0.014), // black
+        vec3(0.34, 0.185, 0.072),  // tobacco
+        vec3(0.17, 0.020, 0.018),  // oxblood
+        vec3(0.018, 0.060, 0.054), // petrol
+        vec3(0.54, 0.41, 0.26));   // camel
+      // per tile: ground, shape, its heart, and which way it turns (0-3 quarter circles, 4-7 half circles)
+      const ivec4 TILES[8] = ivec4[8](
+        ivec4(0, 2, 2, 2), ivec4(0, 1, 5, 3), ivec4(5, 3, 0, 4), ivec4(0, 2, 1, 1),
+        ivec4(1, 5, 1, 1), ivec4(0, 4, 4, 0), ivec4(0, 2, 5, 6), ivec4(5, 1, 0, 2));
+      vec3 dyed(vec2 p, float px) {
+        vec2 size = uRug.zw - uRug.xy;
+        vec2 rim = min(p, size - p);
+        float edge = min(rim.x, rim.y);
+        const float B = 0.85;
+        vec2 grid = vec2(4.0, 2.0), q = (p - B) / (size - 2.0 * B) * grid;
+        vec2 cell = clamp(floor(q), vec2(0.0), grid - 1.0), f = clamp(q - cell, 0.0, 1.0);
+        ivec4 t = TILES[int(cell.y) * 4 + int(cell.x)];
+        vec2 heart = t.w == 0 ? vec2(0.0) : t.w == 1 ? vec2(1.0, 0.0) : t.w == 2 ? vec2(1.0) : t.w == 3 ? vec2(0.0, 1.0)
+          : t.w == 4 ? vec2(0.5, 0.0) : t.w == 5 ? vec2(1.0, 0.5) : t.w == 6 ? vec2(0.5, 1.0) : vec2(0.0, 0.5);
+        float whole = t.w > 3 ? 0.5 : 1.0, d = distance(f, heart) / whole, s = px / (6.1 * whole) + 0.003;
+        vec3 c = mix(DYES[t.y], DYES[t.x], smoothstep(1.0 - s, 1.0 + s, d));
+        c = mix(DYES[t.z], c, smoothstep(0.5 - s, 0.5 + s, d));
+        c = mix(DYES[0], c, smoothstep(B - px, B + px, edge));
+        return mix(DYES[1], c, smoothstep(0.34 - px, 0.34 + px, edge));
+      }`,
+    color: /* glsl */ `
+      vec2 lean = (texture2D(tPlaster, vWorld.xz * 0.06).rg - 0.45) * 0.3;
+      vec2 tuft = (vWorld.xz + lean * vPart) * 11.0;
+      vec2 spread = fwidth(tuft);
+      float fine = 1.0 - smoothstep(0.5, 1.6, max(spread.x, spread.y)); // from across the room it is simply cloth
       vec2 cell = floor(tuft);
       vec2 r2 = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5);
-      float strand = 1.0 - length(fract(tuft) - 0.5 - (r2 - 0.5) * 0.45) * 1.9;
-      float tall = 0.35 + 0.65 * r2.x;
-      if (vPart > 0.01 && strand * tall < vPart * 0.62) discard;
-      diffuseColor.rgb *= mix(0.16, 1.5, vPart) * mix(0.6, 1.4, r2.y);`,
+      float strand = 1.0 - length(fract(tuft) - 0.5 - (r2 - 0.5) * 0.35) * 1.55;
+      float tall = 0.6 + 0.4 * r2.x;
+      if (vPart > 0.01 && fine > 0.02 && strand * tall < vPart * 0.5 * fine) discard;
+      vec2 onRug = vWorld.xz - uRug.xy + (r2 - 0.5) * 0.05 * fine;
+      vec3 abrash = texture2D(tPlaster, vec2(vWorld.x * 0.012, vWorld.z * 0.11)).rgb; // no two dye lots match
+      diffuseColor.rgb = dyed(onRug, max(spread.x, spread.y) / 11.0 * 0.5) * mix(0.84, 1.14, abrash.g);
+      diffuseColor.rgb *= mix(1.0, mix(0.4, 1.12, vPart) * mix(0.8, 1.2, r2.y), fine);`,
     rough: '', metal: '',
-    normal: 'normal = normalize(normal + (viewMatrix * vec4((r2.x - 0.5) * 1.3, 0.0, (r2.y - 0.5) * 1.3, 0.0)).xyz);',
-    ao: 'ambientOcclusionLocal *= mix(0.25, 1.0, vPart);',
+    normal: 'normal = normalize(normal + (viewMatrix * vec4((r2.x - 0.5) * 0.7, 0.0, (r2.y - 0.5) * 0.7, 0.0)).xyz * fine);',
+    ao: 'ambientOcclusionLocal *= mix(1.0, mix(0.45, 1.0, vPart), fine);',
     end: '',
+  },
+  // mohair velvet: dark where you look into the pile, pale along every edge
+  velvet: {
+    pars: 'uniform sampler2D tPlaster, tCloth;',
+    color: /* glsl */ `
+      vec3 nap = texture2D(tPlaster, vFlat * 0.16).rgb;
+      vec3 pile = texture2D(tCloth, vFlat * 3.1).rgb;
+      diffuseColor.rgb *= mix(0.72, 1.3, smoothstep(0.3, 0.62, nap.r)) * mix(0.9, 1.1, pile.b);`,
+    rough: '', metal: '',
+    normal: 'normal = normalize(normal + (viewMatrix * vec4((nap.r - 0.45) * 0.3, (nap.g - 0.45) * 0.3, 0.0, 0.0)).xyz);',
+    ao: 'ambientOcclusionLocal *= vPart;',
+    end: /* glsl */ `
+      {
+        float graze = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.2);
+        vec3 sheen = mix(diffuseColor.rgb, vec3(0.34, 0.42, 0.38), 0.24) * graze;
+        reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * sheen * 1.6;
+      }`,
+  },
+  // washed linen, with daylight coming through it
+  linen: {
+    pars: 'uniform sampler2D tCloth, tOak; uniform vec3 uThrough;',
+    color: /* glsl */ `
+      vec3 wv = texture2D(tCloth, vFlat * 2.3).rgb;
+      vec3 slub = texture2D(tOak, vec2(vFlat.y * 0.05, vFlat.x * 0.45)).rgb;
+      diffuseColor.rgb *= mix(0.86, 1.06, wv.r) * mix(0.9, 1.08, slub.g * 1.6);`,
+    rough: '', metal: '', normal: '', ao: 'ambientOcclusionLocal *= vPart;',
+    end: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * uThrough * vPart;',
+  },
+  // black marble with a few white veins
+  marble: {
+    pars: 'uniform sampler2D tPlaster;',
+    color: /* glsl */ `
+      vec2 mUv = (vLocal.xz + vec2(vLocal.y * 0.7, vLocal.y * 0.4)) * 0.13;
+      vec2 wander = texture2D(tPlaster, mUv).rg - 0.45;
+      float vein = abs(texture2D(tPlaster, mUv * 0.6 + wander * 0.5 + 0.2).g - 0.47);
+      float fineVein = abs(texture2D(tPlaster, mUv * 1.7 + wander * 0.4 + 0.6).g - 0.5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.58, 0.52), 0.8 * (1.0 - smoothstep(0.0, 0.016, vein)) + 0.25 * (1.0 - smoothstep(0.0, 0.01, fineVein)));`,
+    rough: '', metal: '', normal: '', ao: '', end: '',
+  },
+  // blown glass around a bulb: brightest where you look straight at it
+  opal: {
+    pars: '', color: '', rough: '', metal: '',
+    normal: 'totalEmissiveRadiance *= mix(0.3, 1.15, saturate(dot(normal, normalize(vViewPosition))));',
+    ao: '', end: '',
   },
   // powder-coated steel
   steel: {
@@ -519,6 +644,7 @@ export function createStudio(stage, look) {
   sun.shadow.mapSize.setScalar(coarse ? 2048 : 4096);
   Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 0, far: DEPTH });
   sun.layers.enable(1);
+  sun.layers.enable(FAN_LAYER);
   sun.target.position.set(-2.5, 9, 2);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, DEPTH / 2);
   scene.add(sun, sun.target);
@@ -536,9 +662,13 @@ export function createStudio(stage, look) {
     uWindow: { value: look.window },
     uRoom: { value: new THREE.Vector3() },
     uHeart: { value: new THREE.Vector3() },
+    uBounce: { value: new THREE.Vector3(...look.bounce) },
+    uLamp: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uLampColor: { value: new THREE.Color('#ffc98a') },
     tCloth: { value: null },
     tOak: { value: null },
     tPlaster: { value: null },
+    tGrass: { value: null },
     tSheets: { value: null },
   };
 
@@ -549,6 +679,7 @@ export function createStudio(stage, look) {
     shared.tCloth.value = maps.cloth;
     shared.tOak.value = maps.oak;
     shared.tPlaster.value = maps.plaster;
+    shared.tGrass.value = maps.grass;
     shared.tSheets.value = maps.sheets;
     scene.environment = bakeRoom(renderer, look, sunDir);
   }
@@ -559,7 +690,7 @@ export function createStudio(stage, look) {
     const s = SURFACE[kind];
     const m = new THREE.MeshStandardMaterial(params);
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, shared, { uSelf: { value: -1 } }, uniforms);
+      Object.assign(shader.uniforms, shared, { uSelf: { value: -1 }, uLift: { value: 0 } }, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${VERT_PARS}\nvarying vec3 vGeo; varying vec3 vZAxis;`)
         .replace(
@@ -584,9 +715,16 @@ export function createStudio(stage, look) {
           `#include <aomap_fragment>
            {
              float hidden; vec3 spill; float ambientOcclusionLocal = 1.0;
-             nearby(vWorld, inverseTransformDirection(flatNormal, viewMatrix), hidden, spill);
+             vec3 outward = inverseTransformDirection(flatNormal, viewMatrix);
+             nearby(vWorld, outward, hidden, spill);
              ${s.ao}
              ${s.end}
+             reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * uLift * saturate(0.25 - outward.y);
+             if (uLamp.w > 0.0) {
+               vec3 toLamp = uLamp.xyz - vWorld;
+               float near2 = dot(toLamp, toLamp);
+               reflectedLight.indirectDiffuse += diffuseColor.rgb * uLampColor * uLamp.w * saturate((dot(outward, toLamp) * inversesqrt(near2) + 0.2) / 1.2) / (near2 + 4.0);
+             }
              vec3 open = vec3(1.0 - hidden) + spill * 0.5;
              reflectedLight.indirectDiffuse *= open * ambientOcclusionLocal;
              reflectedLight.indirectSpecular *= mix(1.0, (1.0 - hidden) * ambientOcclusionLocal, 0.85);
@@ -610,6 +748,8 @@ export function createStudio(stage, look) {
   const frameRT = target({ depthBuffer: true, samples });
   let sum = target();
   let sumNext = target();
+
+  const fanRT = target({ depthBuffer: true, samples }); // only as big as the fan is on the screen
 
   const quadScene = new THREE.Scene();
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -651,11 +791,19 @@ export function createStudio(stage, look) {
     uTint: { value: look.dark ? new THREE.Vector4(0.03, 0.022, 0.016, 0.62) : new THREE.Vector4(1, 0.98, 0.94, 0.34) },
   };
   const develop = pass(
-    { tFilm: { value: null }, uVignette: { value: look.vignette }, ...glass },
-    `uniform sampler2D tFilm; uniform float uVignette;
+    { tFilm: { value: null }, tFan: { value: fanRT.texture }, uFan: { value: new THREE.Vector4() }, uFanPart: { value: new THREE.Vector2(1, 1) }, uVignette: { value: look.vignette }, ...glass },
+    `uniform sampler2D tFilm, tFan; uniform vec4 uFan; uniform vec2 uFanPart; uniform float uVignette; // uFan: where on the screen it is, and its size
      uniform vec4 uPane[${PANES}], uTint; uniform float uShow[${PANES}]; uniform vec2 uPoints;
      float n(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-     vec3 film(vec2 at) { return texture2D(tFilm, vec2(at.x, uPoints.y - at.y) / uPoints).rgb; }
+     // the room, with the fan laid over it
+     vec3 whole(vec2 at) {
+       vec3 c = texture2D(tFilm, at).rgb;
+       vec2 f = (at - uFan.xy) / max(uFan.zw, 1e-6);
+       if (uFan.z <= 0.0 || min(f.x, f.y) < 0.0 || max(f.x, f.y) > 1.0) return c;
+       vec4 over = textureLod(tFan, f * uFanPart, 0.0);
+       return c * (1.0 - over.a) + min(over.rgb, vec3(6.0));
+     }
+     vec3 film(vec2 at) { return whole(vec2(at.x, uPoints.y - at.y) / uPoints); }
      // A pill of glass, thick in the middle and rounded off at the rim, where it
      // bends the room hardest and splits its colours a little. pane: middle, half size.
      vec3 through(vec3 c, vec2 at, vec4 pane, float show) {
@@ -682,9 +830,9 @@ export function createStudio(stage, look) {
      }
      void main() {
        vec2 q = (vUv - 0.5) * vec2(1.0, 0.9);
-       vec3 c = texture2D(tFilm, vUv).rgb;
+       vec3 c = whole(vUv);
        for (int i = 0; i < ${PANES}; i++) c = through(c, vec2(vUv.x, 1.0 - vUv.y) * uPoints, uPane[i], uShow[i]);
-       c *= (1.0 - uVignette * smoothstep(0.12, 0.62, dot(q, q) * 1.9));
+       c *= 1.0 - uVignette * smoothstep(0.12, 0.62, dot(q, q) * 1.9);
        gl_FragColor = vec4(c, 1.0);
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
@@ -697,6 +845,54 @@ export function createStudio(stage, look) {
     renderer.setRenderTarget(to);
     renderer.render(quadScene, quadCam);
   };
+
+  /* The fan. Everything else may have settled, so it is drawn by itself, in a
+     picture just big enough to hold it, and laid over the room. Nothing in the
+     room ever comes between it and the camera. */
+  const fan = { box: null }; // the space it turns in
+  const clear = new THREE.Color();
+  const corner = new THREE.Vector3();
+  function drawFan() {
+    const where = develop.uniforms.uFan.value.set(0, 0, 0, 0);
+    if (!fan.box) return false;
+    camera.clearViewOffset();
+    const { min, max } = fan.box;
+    const edge = [1, 1, -1, -1];
+    let ahead = false;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(camera.matrixWorldInverse);
+      if (corner.z < -camera.near) ahead = true;
+      corner.z = Math.min(corner.z, -camera.near);
+      corner.applyMatrix4(camera.projectionMatrix);
+      edge[0] = Math.min(edge[0], corner.x);
+      edge[1] = Math.min(edge[1], corner.y);
+      edge[2] = Math.max(edge[2], corner.x);
+      edge[3] = Math.max(edge[3], corner.y);
+    }
+    const [W, H] = [frameRT.width, frameRT.height];
+    const at = (v, n, round) => THREE.MathUtils.clamp(round((v * 0.5 + 0.5) * n), 0, n);
+    const [x0, x1] = [at(edge[0], W, Math.floor), at(edge[2], W, Math.ceil)];
+    const [y0, y1] = [at(edge[1], H, Math.floor), at(edge[3], H, Math.ceil)];
+    const [w, h] = [x1 - x0, y1 - y0];
+    if (!ahead || w < 1 || h < 1) return false; // out of sight
+    if (w > fanRT.width || h > fanRT.height) fanRT.setSize(Math.min(W, Math.max(fanRT.width, Math.ceil(w / 128) * 128)), Math.min(H, Math.max(fanRT.height, Math.ceil(h / 128) * 128)));
+    fanRT.viewport.set(0, 0, w, h);
+    fanRT.scissor.set(0, 0, w, h);
+    fanRT.scissorTest = true;
+    camera.setViewOffset(W, H, x0, H - y1, w, h);
+    camera.layers.set(FAN_LAYER);
+    renderer.getClearColor(clear);
+    const alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(fanRT);
+    renderer.render(scene, camera);
+    renderer.setClearColor(clear, alpha);
+    camera.layers.set(0);
+    camera.clearViewOffset();
+    where.set(x0 / W, y0 / H, w / W, h / H);
+    develop.uniforms.uFanPart.value.set(w / fanRT.width, h / fanRT.height);
+    return true;
+  }
 
   /* Pixels drawn per point on the screen: as many as it has, or as many as this
      machine can keep up with, which is fewer while things move. Only the film
@@ -720,6 +916,7 @@ export function createStudio(stage, look) {
     const [W, H] = [Math.round(w * ratio), Math.round(h * ratio)];
     for (const rt of [frameRT, sum, sumNext]) rt.setSize(W, H);
     room?.setSize(W, H);
+    fanRT.setSize(4, 4); // it grows back to what it needs
     still = 0;
   }
   function draw(at) {
@@ -781,9 +978,10 @@ export function createStudio(stage, look) {
 
   /**
    * Draws a frame. `moved` starts a new exposure; otherwise frames add up until
-   * the picture has settled, and then nothing is drawn at all.
+   * the picture has settled, and then only the fan is, for as long as it turns.
    * frame.reshade redraws the shadows, needed only when an object has moved.
-   * frame.glass says only the glass did, which needs no new exposure.
+   * frame.turning says that the fan has moved, and frame.glass that the glass
+   * did. Neither needs a new exposure.
    */
   function render(now, moved, frame) {
     if (moved) {
@@ -792,9 +990,10 @@ export function createStudio(stage, look) {
       draw(moving);
     }
     if (still >= SETTLE) {
-      if (frame.glass) blit(develop, null);
+      const turned = frame.turning && drawFan();
+      if (turned || frame.glass) blit(develop, null);
       last = 0;
-      return false;
+      return turned;
     }
     keepUp(now, moved);
 
@@ -802,13 +1001,17 @@ export function createStudio(stage, look) {
     camera.setViewOffset(frameRT.width, frameRT.height, jitter(still + 1, 2), jitter(still + 1, 3), frameRT.width, frameRT.height);
     if (frame.reshade) renderer.shadowMap.needsUpdate = true;
     const { hero, open } = frame;
-    if (hero && open > 0) {
+    const reading = hero && open > 0;
+    if (reading) {
       room ??= target({ depthBuffer: true, samples, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       room.setSize(frameRT.width, frameRT.height);
       // The book in hand still shades the shelf, but is drawn separately, in focus.
+      // The fan is thrown out of focus with everything else.
       hero.ghost(true);
+      camera.layers.enable(FAN_LAYER);
       renderer.setRenderTarget(room);
       renderer.render(scene, camera);
+      camera.layers.disable(FAN_LAYER);
       hero.ghost(false);
       defocus.uniforms.tRoom.value = room.texture;
       defocus.uniforms.uBlur.value = open * 0.012;
@@ -830,6 +1033,8 @@ export function createStudio(stage, look) {
     blit(average, sumNext);
     [sum, sumNext] = [sumNext, sum];
     develop.uniforms.tFilm.value = sum.texture;
+    if (reading) develop.uniforms.uFan.value.set(0, 0, 0, 0);
+    else drawFan();
     blit(develop, null);
     still++;
     return true;
@@ -854,7 +1059,7 @@ export function createStudio(stage, look) {
   renderer.setRenderTarget(null);
 
   const studio = {
-    renderer, scene, camera, material, shared, resize, render, setBox, clearBox, glass,
+    renderer, scene, camera, material, shared, fan, resize, render, setBox, clearBox, glass,
     wake() {}, // set by whoever draws: something changed by itself
     around: (...a) => shared.uAround.value.set(...a),
     settled: (frames = SETTLE) => still >= frames,

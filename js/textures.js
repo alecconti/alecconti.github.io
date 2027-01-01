@@ -463,6 +463,22 @@ const BAKES = {
       col = mix(col, vec3(0.20, 0.125, 0.07), pore * 0.42);
       return vec4(col, 0.75 - pore * 0.6 + (fine - 0.5) * 0.12 - late * 0.08);
     }`,
+  // grasscloth. r: height of the reeds, g: how each took the dye, b: knots, a: sheen
+  grass: /* glsl */ `
+    vec4 bake(vec2 uv) {
+      const float N = 72.0;
+      float v = uv.y * N + (vnoise(vec2(uv.y * 36.0, 0.5), vec2(36., 4.)) - 0.5) * 1.5 + (vnoise(uv * vec2(5., 72.), vec2(5., 72.)) - 0.5) * 0.7;
+      float row = mod(floor(v), N), f = fract(v);
+      float w = mix(0.62, 1.0, hash(vec2(row, 2.0)));
+      float t = clamp(abs(f * 2.0 - 1.0) / w, 0.0, 1.0);
+      float fibre = vnoise(uv * vec2(20., 560.), vec2(20., 560.)) * 0.6 + vnoise(uv * vec2(60., 280.), vec2(60., 280.)) * 0.4;
+      float h = sqrt(max(0.0, 1.0 - t * t)) * (0.78 + 0.22 * fibre);
+      float tone = hash(vec2(row, 5.0)) * 0.55 + vnoise(vec2(uv.x * 7.0, row + 0.5), vec2(7., 72.)) * 0.45;
+      float knot = smoothstep(0.84, 0.95, vnoise(vec2(uv.x * 26.0, row + 0.5), vec2(26., 72.))) * (1.0 - t * t);
+      // cotton threads hold the reeds together
+      float warp = 1.0 - smoothstep(0.02, 0.07, abs(fract(uv.x * 14.0 + (fibre - 0.5) * 0.03) - 0.5));
+      return vec4(mix(h, h * 0.7, warp * 0.7), clamp(tone + (fibre - 0.5) * 0.3, 0.0, 1.0), knot, fibre);
+    }`,
   // r: trowelled height, g: slow mottling
   plaster: /* glsl */ `
     vec4 bake(vec2 uv) {
@@ -487,7 +503,7 @@ export function bakeMaterials(renderer) {
   quad.frustumCulled = false;
   scene.add(quad);
   const out = {};
-  const sizes = { cloth: [512, 512], oak: [2048, 1024], plaster: [1024, 1024], sheets: [1024, 256] };
+  const sizes = { cloth: [512, 512], oak: [2048, 1024], plaster: [1024, 1024], grass: [1024, 1024], sheets: [1024, 256] };
   for (const [name, src] of Object.entries(BAKES)) {
     const rt = new THREE.WebGLRenderTarget(...sizes[name], {
       wrapS: THREE.RepeatWrapping,

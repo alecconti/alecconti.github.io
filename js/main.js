@@ -5,7 +5,7 @@ import { createGlass } from './glass.js';
 import { LOOKS, chooseLook } from './looks.js';
 import { createMischief } from './mischief.js';
 import { Reader } from './reader.js';
-import { FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
+import { CEILING, FICUS, LEFT, RIGHT, TOWER_Z, buildRoom } from './room.js';
 import { fillScreen, screenFill } from './screen.js';
 import { ELSEWHERE, createStudio } from './studio.js';
 import { coverArt, headbandTexture, paperbackArt, printedSpine, spineArt } from './textures.js';
@@ -283,6 +283,7 @@ async function main() {
   // the round basket is given the square that fits inside it
   const basket = { at: vec(FICUS.x, 1.6, FICUS.z), turn: still, half: vec(1.08, 1.6, 1.08) };
   studio.setBox(ELSEWHERE + 1, basket.at, basket.turn, basket.half, new THREE.Color('#c79c64'));
+  for (const it of room.furniture) studio.setBox(it.slot, it.at, it.turn, it.half, it.colour);
   studio.setBox(ELSEWHERE, room.briefcase.at, room.briefcase.turn, room.briefcase.half, new THREE.Color('#6f3d1f'));
 
   /* The camera: a point it looks at, an angle around it, and a distance. */
@@ -297,18 +298,24 @@ async function main() {
   const aspect = () => view.w / view.h;
   const portrait = () => aspect() < 0.9;
   const fit = (w, h) => Math.max(h / (2 * TAN), w / (2 * TAN * aspect()));
-  const home = () => Math.min(56, portrait() ? fit(14, 27) : fit(29, 23.4));
-  /** How high to look on a phone, so that the greeting stands clear of the links above it. */
+  const FAR = 68; // any farther and it would be in the next room
+  // far enough back for the ceiling, the fan and some of the rug
+  const home = () => Math.min(FAR, portrait() ? fit(14, 31) : fit(33, 32));
+  /** How high to look on a phone, so that the fan hangs clear of the links, and the greeting under it. */
   const upright = () => {
     const seen = 2 * TAN * home();
-    return Math.max(10.6, room.helloTop + seen * (($('.masthead').getBoundingClientRect().bottom + 10) / view.h - 0.5));
+    const motor = room.fan.at.y + 1.9; // its top, as it appears against the wall behind
+    return clamp(motor + seen * (($('.masthead').getBoundingClientRect().bottom + 10) / view.h - 0.5), 12, 13.8);
   };
-  const farthest = () => Math.min(56, home() * 1.12);
+  const farthest = () => Math.min(FAR, home() * 1.12);
 
   const VIEWS = {
     room: (standing = mischief.standing) => {
-      if (!standing) return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d: farthest() } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d: farthest() };
-      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? upright() : 10.7, z: TOWER_Z, az: portrait() ? 0.1 : 0.07, el: 0.02, d: home() };
+      if (!standing) { // what matters now is on the floor
+        const d = Math.min(56, 1.12 * (portrait() ? fit(14, 27) : fit(29, 23.4)));
+        return portrait() ? { x: 0.1, y: 9.25, z: 9, az: 0, el: 0.22, d } : { x: 1.4, y: 8.6, z: 4, az: 0.02, el: 0.17, d };
+      }
+      return { x: portrait() ? 0.2 : -2.4, y: portrait() ? upright() : 12, z: TOWER_Z, az: portrait() ? 0.1 : 0.04, el: 0.035, d: home() };
     },
     shelf: () => {
       if (!mischief.standing) return VIEWS.room();
@@ -321,9 +328,9 @@ async function main() {
   function limit() {
     goal.d = clamp(goal.d, 4.2, farthest());
     goal.az = clamp(goal.az, -0.95, 0.95);
-    goal.el = clamp(goal.el, -0.12, 0.75);
+    goal.el = clamp(goal.el, -0.26, 0.75);
     goal.x = clamp(goal.x, LEFT + 3, RIGHT - 2);
-    goal.y = clamp(goal.y, 0.6, 22);
+    goal.y = clamp(goal.y, 0.6, CEILING - 1.5);
   }
   /** Moves the camera; slowly when it moves by itself, promptly when somebody asked. */
   function go(to, slowly = false) {
@@ -371,7 +378,7 @@ async function main() {
     const el = cam.el + lean.y;
     camera.position.set(
       clamp(cam.x + Math.sin(az) * Math.cos(el) * cam.d, LEFT + 0.9, RIGHT - 0.9),
-      clamp(cam.y + Math.sin(el) * cam.d, 0.5, 23.4),
+      clamp(cam.y + Math.sin(el) * cam.d, 0.5, CEILING - 1),
       Math.max(2.2, cam.z + Math.cos(az) * Math.cos(el) * cam.d),
     );
     camera.lookAt(cam.x, cam.y, cam.z);
@@ -566,6 +573,10 @@ async function main() {
     italy: ['Italy', 'Anthony Finley, Philadelphia, 1827'],
     ficus: ['Ficus'],
     briefcase: ['Briefcase'],
+    fan: ['Ceiling fan'],
+    chair: ['Reading chair'],
+    table: ['Espresso'],
+    lamp: ['Floor lamp'],
     cactus: ['Market-Price', 'The cactus. Please don’t poke it.'],
   };
   let telling = 0;
@@ -708,7 +719,7 @@ async function main() {
     } else if (thing && mischief.touch(thing, side)) {
       if (e.pointerType !== 'mouse') tell(...SAY[thing]); // nothing hovers on a touch screen
       const t = room.things.find((it) => it.name === thing);
-      approach({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: thing === 'briefcase' ? 0.12 : 0, d: fit(t.w * 1.35, t.h * 1.35) }, t.w, t.h);
+      approach({ x: t.x, y: t.y, z: t.z ?? 0, az: 0, el: t.el ?? (t.z ? 0.12 : 0), d: fit(t.w * 1.35, t.h * 1.35) }, t.w, t.h);
     }
   };
   addEventListener('pointerup', lift);
@@ -804,11 +815,15 @@ async function main() {
       changed = reshade = true;
     }
 
+    // the fan slows down for somebody reading, and stops while the book is open
+    const turning = !reduceMotion && progress < 1;
+    if (turning) room.fan.turn((dt / 1000) * (1 - smooth(progress)));
+
     if (changed) {
       aim();
       camera.clearViewOffset();
     }
-    studio.render(now, changed, { reshade, glass: glass.step(), hero: current, open: smooth(span(progress, 0.1, 0.8)) });
+    studio.render(now, changed, { reshade, turning, glass: glass.step(), hero: current, open: smooth(span(progress, 0.1, 0.8)) });
     changed = reshade = false;
   }
 

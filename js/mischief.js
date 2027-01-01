@@ -19,7 +19,7 @@ const LAST_WORDS = { dali: 'It was disintegrating anyway.', italy: 'Arrivederci.
  * basket: a box the size of the one under the tree.
  */
 export function createMischief({ studio, room, tower, states, basket, calm, portrait, inHand, place, boxFor, towerBoxes, show, tell }) {
-  const { cactus, ficus, bird, pictures, briefcase } = room;
+  const { cactus, ficus, bird, pictures, briefcase, furniture } = room;
   const heart = P(FICUS.x, 13.2, FICUS.z); // where the bird sleeps
   let clock = 0; // ms since the visitor arrived
   let standing = true; // the shelf
@@ -84,7 +84,7 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
 
   const start = () =>
     (engine ??= import('./physics.js')
-      .then(({ createPhysics }) => createPhysics({ solid: [padded, basket], loose: [...parts, ...pictures], hit }))
+      .then(({ createPhysics }) => createPhysics({ solid: [padded, basket, ...furniture], loose: [...parts, ...pictures], hit }))
       .then((made) => (world = made))
       .catch(() => (engine = null))); // it never arrived, so everything stays put
 
@@ -297,7 +297,7 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
     touch(thing, side) {
       if (thing === 'cactus') pokeCactus();
       else if (thing === 'ficus') shakeTree();
-      else if (thing === 'briefcase') return true;
+      else if (['briefcase', 'fan', 'chair', 'table', 'lamp'].includes(thing)) return true;
       else {
         const p = pictures.find((it) => it.name === thing);
         if (p) {
