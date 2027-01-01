@@ -55,7 +55,7 @@ for (const book of STATIC_BOOKS) {
     .replace(/<p class="tags">(.*?)<\/p>/g, (_, t) => `<p class="tags">${t.replace(/<\/span><span>/g, ', ').replace(/<\/?span>/g, '')}</p>`);
   pages.push(`<article id="${book.id}">\n<h2>${esc(book.title)}</h2>\n<p class="sub">${esc(book.subtitle)}</p>\n${body}\n</article>`);
 }
-const live = 'Field Notes, Commonplace, A Private Lexicon and the reading shelf change as Alec saves things in Lexicon. They are available as JSON';
+const live = 'Ideas (Field Notes), quotes (Commonplace), words (A Private Lexicon) and books Alec is reading. They update as he saves things in Lexicon, his note-taking app. The data, as JSON';
 text.push('', '## Notebooks', '', `${live}: ${LEXICON_FEED}`, '');
 out('llms.txt', text.join('\n').replace(/^(- .*)\n(?!- |\n)/gm, '$1\n\n').replace(/\n{3,}/g, '\n\n'));
 
