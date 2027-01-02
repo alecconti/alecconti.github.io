@@ -3,7 +3,11 @@
 export const LOOKS = {
   // Late morning: sun through a tall window behind you, to the right.
   morning: {
-    wall: '#cbc7c0',
+    wall: '#94764f',
+    bounce: [0.95, 0.86, 0.74], // sunlight coming back up off the floor
+    lamp: 9, // what the floor lamp adds, and how bright its glass is
+    globe: 0.62,
+    through: [0.16, 0.15, 0.13], // daylight coming through the curtains
     sun: { dir: [6.2, 6.4, 9.5], color: '#ffe8c9', intensity: 4.4, size: 0.022 },
     window: 0.86,
     outside: [3.2, 3.5, 3.9],
@@ -14,7 +18,11 @@ export const LOOKS = {
   },
   // The ceiling light, as in the photograph the room was modelled on.
   lamplight: {
-    wall: '#cfcbc4',
+    wall: '#94764f',
+    bounce: [0.85, 0.74, 0.6],
+    lamp: 14,
+    globe: 1.6,
+    through: [0, 0, 0],
     sun: { dir: [3.6, 10, 8.2], color: '#ffe9cf', intensity: 2.6, size: 0.075 },
     window: 0,
     outside: [0.10, 0.16, 0.34],
@@ -23,9 +31,13 @@ export const LOOKS = {
     vignette: 0.2,
     dim: 0.62,
   },
-  // One warm lamp by the shelf, the rest of the room gone quiet.
+  // The floor lamp and one warm light by the shelf, the rest of the room gone quiet.
   night: {
-    wall: '#bdb6ac',
+    wall: '#94764f',
+    bounce: [0.10, 0.065, 0.04],
+    lamp: 26,
+    globe: 1.7,
+    through: [0, 0, 0],
     sun: { dir: [3.2, 7.4, 7.6], color: '#ffbf7c', intensity: 4.4, size: 0.055 },
     window: -1,
     outside: [0.012, 0.016, 0.035],

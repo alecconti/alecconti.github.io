@@ -13,6 +13,7 @@ export const SECTIONS = {
   notebooks: 'Notebooks · live from Lexicon',
   reading: 'Reading now',
   read: 'Finished',
+  favorites: 'My favorite books ever',
 };
 export const SECTION_ORDER = Object.keys(SECTIONS);
 
@@ -174,7 +175,7 @@ const agents = {
   id: 'agents',
   section: 'agents',
   title: 'Agents',
-  subtitle: 'What I’ve handed over, and what I haven’t',
+  subtitle: 'Two I built at PNC',
   cloth: '#c4552d',
   foil: '#f3e6cc',
   height: 2.4,
@@ -184,7 +185,7 @@ const agents = {
     Binding: 'Clay cloth, cream foil',
     Format: '6 × 9 in, sewn',
     Theme: 'What to give an AI, and what to keep',
-    Contents: 'Two agents at PNC, two projects of my own, and what I’ve learned',
+    Contents: 'Two agents I built at PNC',
   },
   blocks: () => [
     b(`<h2>Agents</h2><p class="lede">An agent is AI that carries out a task, not just answers a question. I build them for tedious work people already do by hand.</p>`),
@@ -199,17 +200,6 @@ const agents = {
     b(`<p>Each report needs charts, text and the exact code behind them. The vendor tool that made them was unreliable.</p>`),
     b(`<p>I built a tool where the agent finds the code, and ordinary software makes the charts and text. It covers <strong>about 10 reports</strong>, and they take fewer people to produce.</p>`),
     tags(['Node.js', 'FastAPI', 'GitHub Copilot CLI']),
-    chapter('On my own time'),
-    b(`<p><strong>AirPod Mouse.</strong> A coding agent stops to ask permission, and you have to be at the keyboard to answer. With this, you hear the question in your AirPods and nod or shake your head. It’s a working prototype.</p>`),
-    b(`<p><strong>Lexicon.</strong> Not an agent, because it didn’t need one. You say a good line from a book aloud, and a single AI call writes it down, finds the source and files it. Plain rules, not the AI, decide when to stop and ask you.</p>`),
-    tags(['Claude Code hooks', 'Claude API', 'Gemini', 'Python', 'Swift', 'TypeScript']),
-    chapter('What I’ve learned'),
-    ...list([
-      '<strong>Let it search, not calculate.</strong> The numbers come from code I can test.',
-      '<strong>Ask only when the answer changes what happens next.</strong>',
-      '<strong>When it’s unsure, it should ask, not guess.</strong>',
-      '<strong>Put it where the team already works.</strong>',
-    ]),
   ],
 };
 
@@ -256,6 +246,63 @@ const airpodMouse = {
     b(`<p>So it plays Twenty Questions. Claude lists the possible answers, and the program asks whichever question narrows them down most. One misread nod usually costs an extra question, not a wrong answer.</p>`),
     b(`<p>In a simulation with 12 possible answers and one signal in five misread, it was <strong>right 98% of the time, after about five questions</strong>. With only yes and no, it took about 14. Four options take longer to hear, though, so they save time only when you can see them on a screen.</p>`),
     tags(['Python', 'Swift', 'Claude Code hooks', 'Claude API', 'Bayesian inference', 'JavaScript']),
+  ],
+};
+
+const letsMeet = {
+  id: 'lets-meet',
+  section: 'projects',
+  title: 'Let’s Meet',
+  subtitle: 'A time that works for everyone',
+  cloth: '#0b7f52',
+  foil: '#f4efe2',
+  emblem: 'grid',
+  height: 2.3,
+  width: 1.58,
+  thickness: 0.4,
+  spec: {
+    Binding: 'Green cloth, white foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Finding a time with friends',
+    Needs: 'A phone and a group chat',
+    Status: 'Live, 2026',
+  },
+  blocks: () => [
+    b(`<h2>Let’s Meet</h2><p class="lede">A simpler when2meet for friends, built for phones. Send one link, and see when everyone is free.</p>`),
+    b(`<p>There are no accounts and nothing to install. <a href="https://lets-meet-wine.vercel.app" target="_blank" rel="noopener">Plan something</a>.</p>`),
+    chapter('Three steps'),
+    b(`<div class="entry"><p><strong>Ask</strong></p><p>Name the plan, tap the dates that could work, and send the link.</p></div>`),
+    b(`<div class="entry"><p><strong>Paint</strong></p><p>Everyone types their name and drags over the times they’re free.</p></div>`),
+    b(`<div class="entry"><p><strong>Meet</strong></p><p>The page shows the best time, and who can make it.</p></div>`),
+    b(`<p>It works for a dinner, where you need a day and a time, or for a trip, where you only need the days.</p>`),
+    chapter('Painting'),
+    ...list([
+      'There are two brushes: <strong>Free</strong> and <strong>If needed</strong>. Anything left blank means you can’t.',
+      'Drag across several days at once. Start on a time you’ve already marked, and the same stroke clears it.',
+      'On a phone, a finger on the grid paints. There’s room on both sides for a thumb to scroll.',
+      'Answers save as you go. If the connection drops, it keeps trying while the page is open.',
+    ]),
+    chapter('What “best” means'),
+    b(`<p>The best time is the one the most people can make <strong>from start to finish</strong>. For a two-hour dinner, being free for the first half hour doesn’t count.</p>`),
+    ...list([
+      'Ties go to the time with the fewest “if needed” answers, then to the longest opening, then to the soonest.',
+      'It also names who can’t come, and offers up to two other times.',
+      'Tap any square to see who is free then.',
+    ]),
+    chapter('Small things'),
+    ...list([
+      'The link’s preview in a group chat is a picture of the possible days. Once there’s a best time, a new preview shows that instead.',
+      'Whoever made the plan can add days later. People who already answered are asked only about the new ones, and until they reply they count as “no reply”, not “can’t”.',
+      'If you’re in another time zone, your own time appears in brackets beside the plan’s.',
+      'An evening can run until 2 AM and still belong to the day it started.',
+    ]),
+    chapter('How it’s built'),
+    ...list([
+      'A Next.js app on Vercel, with a Postgres database.',
+      'Each half hour is stored as a single number, the day and the time together.',
+      'The link is the only key. It’s random and hidden from search engines, but anyone who has it can answer, or change an answer. That suits friends, not secrets.',
+    ]),
+    tags(['Next.js', 'React', 'TypeScript', 'Postgres', 'Vercel']),
   ],
 };
 
@@ -337,7 +384,35 @@ const projects = {
   ],
 };
 
-export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, airpodMouse, lexicon, projects];
+/* ---------- The two favorites, dressed like the paperbacks ---------- */
+
+const favorite = ({ id, title, author, cover, cloth, foil, height, width, thickness, spec, opening }) => ({
+  id, section: 'favorites', title, subtitle: author, byline: author, cover, cloth, foil, height, width, thickness,
+  finish: 'jacket',
+  press: 'One of my favorite books ever',
+  spec: { Author: author, ...spec, Shelf: 'My favorite books ever' },
+  blocks: () => [
+    b(`<h2>${esc(title)}</h2><p class="lede">${esc(author)}</p><p>One of my favorite books ever.</p>`),
+    b(`<h3>How it opens</h3>`),
+    b(`<figure class="quote"><blockquote>${esc(opening)}</blockquote></figure>`),
+  ],
+});
+const FAVORITES = [
+  favorite({
+    id: 'anna-karenina', title: 'Anna Karenina', author: 'Leo Tolstoy', cover: 'violets',
+    cloth: '#4d2f52', foil: '#f1e6d2', height: 2.62, width: 1.74, thickness: 0.74,
+    spec: { Cover: 'Violets on plum', Published: '1878', Translated: 'From the Russian' },
+    opening: 'Happy families are all alike; every unhappy family is unhappy in its own way.',
+  }),
+  favorite({
+    id: 'infinite-jest', title: 'Infinite Jest', author: 'David Foster Wallace', cover: 'sky',
+    cloth: '#4f93cc', foil: '#10203c', height: 2.8, width: 1.84, thickness: 0.92,
+    spec: { Cover: 'Blue sky, white clouds', Published: '1996' },
+    opening: 'I am seated in an office, surrounded by heads and bodies.',
+  }),
+];
+
+export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, letsMeet, airpodMouse, lexicon, projects, ...FAVORITES];
 
 /* ---------- The paperbacks from home, for company ---------- */
 
@@ -354,9 +429,7 @@ export const LIBRARY = [
     home('A Calendar of Wisdom', 'Leo Tolstoy', '#4f9c9a', '#1f2a2c', 0.36, 2.25, 1.42),
   ],
   [
-    home('Anna Karenina', 'Leo Tolstoy', '#5d3a5e', '#efe2c8', 0.44, 2.14, 1.42),
     home('Shakespeare: The Invention of the Human', 'Harold Bloom', '#b9ad99', '#5a231c', 0.46, 2.28, 1.52),
-    home('Infinite Jest', 'David Foster Wallace', '#6fa9d2', '#15233a', 0.56, 2.32, 1.54, true),
     home('The Laws of Human Nature', 'Robert Greene', '#b5171c', '#f3ece0', 0.6, 2.36, 1.6),
     home('Napoleon: A Life', 'Andrew Roberts', '#1c1517', '#e6d3b0', 0.56, 2.2, 1.46),
   ],
