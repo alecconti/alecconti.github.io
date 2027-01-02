@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { LEXICON_FEED, LIBRARY, SECTIONS, SECTION_ORDER, STATIC_BOOKS, esc, liveBooks } from './books.js';
+import { LEXICON_FEED, LIBRARY, SECTIONS, SECTION_ORDER, STATIC_BOOKS, esc, liveBooks, sameBook } from './books.js';
 import { BOARD, SQUARE, boardGeometry, bulge, headbandGeometry, pagesGeometry, ribbonGeometry, spineGeometry } from './geometry.js';
 import { LOOKS, chooseLook } from './looks.js';
 import { createMischief } from './mischief.js';
@@ -162,15 +162,16 @@ async function main() {
   studio.wake = () => (changed = reshade = true);
 
   /* What goes on which shelf, from the top down: the site's books at eye
-     level, the ones from home underneath. */
+     level, the ones from home underneath. One I'm reading moves up, and opens. */
   const group = (...sections) => books.filter((b) => sections.includes(b.section));
+  const reading = group('reading', 'read').slice(0, 7);
   const shelves = [
     group('about', 'agents'),
     group('projects'),
     group('work'),
     group('notebooks'),
-    group('reading', 'read').slice(0, 7),
-    ...LIBRARY,
+    reading,
+    ...LIBRARY.map((row) => row.filter((p) => !reading.some((r) => sameBook(r, p)))),
   ].filter((row) => row.length);
   let y = 0.42;
   const plates = [];
@@ -220,7 +221,7 @@ async function main() {
     const mats = {
       front: own ? cloth(coverArt(book, studio.renderer), [0, 0, 1 / W, 1 / H], size) : plain,
       back: plain,
-      spine: cloth((own ? spineArt : printedSpine)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
+      spine: cloth((book.finish === 'jacket' ? printedSpine : spineArt)(book, back.length, studio.renderer), [0, 0, 1 / back.length, 1 / H], { value: vec(W, H, 0) }),
       pages: material('pages', { color: own ? '#efe6d3' : '#e6dac0', roughness: 0.93 }, { uSelf, uSize: { value: vec(W, H, T) } }),
     };
     if (own) mats.band = material('plain', { map: headbandTexture(book.foil, book.finish ? '#c9c9c6' : '#f0e7d4'), roughness: 0.6 }, { uSelf });

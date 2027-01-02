@@ -224,25 +224,57 @@ In a simulation with 12 possible answers and one signal in five misread, it was 
 
 Python, Swift, Claude Code hooks, Claude API, Bayesian inference, JavaScript
 
+## Lexicon: Save an idea, then explain it back
+
+https://alecconti.vercel.app/#lexicon
+
+### Lexicon
+
+Save an idea, then explain it back.
+
+Saving an idea doesn’t teach it to you. Recalling it does.
+
+So Lexicon keeps the ideas, quotes and words I want to remember, and later asks me to explain them. I built it for my phone.
+
+You can [try the demo](https://lexicon-dusky-kappa.vercel.app) without signing up. It gives you your own copy of some sample ideas for a week.
+
+### A review
+
+- Lexicon picks five ideas, starting with the ones that have waited longest.
+- It shows only the title of each. You say what you remember.
+- Then it shows your note, and you mark whether you got it.
+
+A new idea comes up the next day. Each time you get it right, the wait grows: 4 days, then 7, 14 and 30. Miss it, and it’s back in 2.
+
+If you answer aloud, AI can grade you against your own note. You can overrule it.
+
+### Saving something
+
+You say where it’s from, then the line: “From Impro by Keith Johnstone. Quote…”
+
+A single AI call writes it down, finds the source and links it to other ideas about the same thing. It keeps your words, minus the ums.
+
+Plain rules, not the AI, decide when to stop and ask you. It asks before adding a new book, or when it isn’t sure which one you meant.
+
+A single word needs no AI to define it. Lexicon looks it up in a dictionary.
+
+### Where it all goes
+
+Onto a map, where you can see which ideas are linked. And onto this shelf: Field Notes, Commonplace, A Private Lexicon and the books I’m reading are all printed from it. Anything I mark private stays off.
+
+### Thinking aloud
+
+Lexicon also has short speaking games, based on Keith Johnstone’s *Impro*. They’re practice at answering before you can second-guess yourself. [Play one](https://lexicon-dusky-kappa.vercel.app/play).
+
+Next.js, TypeScript, Turso, Gemini, Vercel
+
 ## Projects: Things I built
 
 https://alecconti.vercel.app/#projects
 
 ### Projects
 
-A tool for remembering more, a tool for watching less YouTube, two experiments with the stock market, and the site you’re on.
-
-### Lexicon
-
-2026
-
-Saving an idea doesn’t teach it to you. Recalling it does. So Lexicon brings back five ideas at a time, shows only the title of each, and waits for you to explain it. The ones you get right come back less and less often.
-
-To save something, you say it aloud and Lexicon files it, next to other ideas about the same thing.
-
-The notebooks on this shelf come from it. [Try the demo](https://lexicon-dusky-kappa.vercel.app).
-
-Next.js, TypeScript, Turso, Gemini, Vercel
+A tool for watching less YouTube, two experiments with the stock market, and the site you’re on.
 
 ### Alec Tube
 

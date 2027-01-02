@@ -259,6 +259,51 @@ const airpodMouse = {
   ],
 };
 
+const lexicon = {
+  id: 'lexicon',
+  section: 'projects',
+  title: 'Lexicon',
+  subtitle: 'Save an idea, then explain it back',
+  cloth: '#1d1d20',
+  foil: '#e9e8e5',
+  finish: 'lacquer',
+  emblem: 'recall',
+  height: 2.36,
+  width: 1.58,
+  thickness: 0.44,
+  spec: {
+    Binding: 'Black lacquer, white foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Remembering what I read',
+    Needs: 'A phone or a browser',
+    Status: 'In use, 2026',
+  },
+  blocks: () => [
+    b(`<h2>Lexicon</h2><p class="lede">Save an idea, then explain it back.</p>`),
+    b(`<p>Saving an idea doesn’t teach it to you. Recalling it does.</p>`),
+    b(`<p>So Lexicon keeps the ideas, quotes and words I want to remember, and later asks me to explain them. I built it for my phone.</p>`),
+    b(`<p>You can <a href="${LEXICON_APP}" target="_blank" rel="noopener">try the demo</a> without signing up. It gives you your own copy of some sample ideas for a week.</p>`),
+    chapter('A review'),
+    ...list([
+      'Lexicon picks five ideas, starting with the ones that have waited longest.',
+      'It shows only the title of each. You say what you remember.',
+      'Then it shows your note, and you mark whether you got it.',
+    ]),
+    b(`<p>A new idea comes up the next day. Each time you get it right, the wait grows: 4 days, then 7, 14 and 30. Miss it, and it’s back in 2.</p>`),
+    b(`<p>If you answer aloud, AI can grade you against your own note. You can overrule it.</p>`),
+    chapter('Saving something'),
+    b(`<p>You say where it’s from, then the line: “From Impro by Keith Johnstone. Quote…”</p>`),
+    b(`<p>A single AI call writes it down, finds the source and links it to other ideas about the same thing. It keeps your words, minus the ums.</p>`),
+    b(`<p>Plain rules, not the AI, decide when to stop and ask you. It asks before adding a new book, or when it isn’t sure which one you meant.</p>`),
+    b(`<p>A single word needs no AI to define it. Lexicon looks it up in a dictionary.</p>`),
+    chapter('Where it all goes'),
+    b(`<p>Onto a map, where you can see which ideas are linked. And onto this shelf: Field Notes, Commonplace, A Private Lexicon and the books I’m reading are all printed from it. Anything I mark private stays off.</p>`),
+    chapter('Thinking aloud'),
+    b(`<p>Lexicon also has short speaking games, based on Keith Johnstone’s <em>Impro</em>. They’re practice at answering before you can second-guess yourself. <a href="${LEXICON_APP}/play" target="_blank" rel="noopener">Play one</a>.</p>`),
+    tags(['Next.js', 'TypeScript', 'Turso', 'Gemini', 'Vercel']),
+  ],
+};
+
 const projects = {
   id: 'projects',
   section: 'projects',
@@ -269,14 +314,9 @@ const projects = {
   height: 2.5,
   width: 1.65,
   thickness: 0.55,
-  spec: { Binding: 'Forest cloth, gold foil', Format: '6.5 × 9.5 in, sewn', Theme: 'Memory, attention and markets' },
+  spec: { Binding: 'Forest cloth, gold foil', Format: '6.5 × 9.5 in, sewn', Theme: 'Attention and markets' },
   blocks: () => [
-    b(`<h2>Projects</h2><p class="lede">A tool for remembering more, a tool for watching less YouTube, two experiments with the stock market, and the site you’re on.</p>`),
-    chapter('Lexicon', '2026'),
-    b(`<p>Saving an idea doesn’t teach it to you. Recalling it does. So Lexicon brings back five ideas at a time, shows only the title of each, and waits for you to explain it. The ones you get right come back less and less often.</p>`),
-    b(`<p>To save something, you say it aloud and Lexicon files it, next to other ideas about the same thing.</p>`),
-    b(`<p>The notebooks on this shelf come from it. <a href="${LEXICON_APP}" target="_blank" rel="noopener">Try the demo</a>.</p>`),
-    tags(['Next.js', 'TypeScript', 'Turso', 'Gemini', 'Vercel']),
+    b(`<h2>Projects</h2><p class="lede">A tool for watching less YouTube, two experiments with the stock market, and the site you’re on.</p>`),
     chapter('Alec Tube', '2026'),
     b(`<p>YouTube is good at keeping you there. Alec Tube gives you five videos a day, from channels you choose, and then stops. You can have three unfinished at once. To start a fourth, finish one or drop one.</p>`),
     ...list([
@@ -297,7 +337,7 @@ const projects = {
   ],
 };
 
-export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, airpodMouse, projects];
+export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, airpodMouse, lexicon, projects];
 
 /* ---------- The paperbacks from home, for company ---------- */
 
@@ -321,6 +361,9 @@ export const LIBRARY = [
     home('Napoleon: A Life', 'Andrew Roberts', '#1c1517', '#e6d3b0', 0.56, 2.2, 1.46),
   ],
 ];
+
+/** The same book, whoever typed the title. */
+export const sameBook = (a, z) => a.title.trim().toLowerCase() === z.title.trim().toLowerCase();
 
 /* ---------- Built from Lexicon ---------- */
 
@@ -406,7 +449,6 @@ export function liveBooks(feed) {
     id: 'words',
     section: 'notebooks',
     title: 'A Private Lexicon',
-    spineTitle: 'Lexicon',
     subtitle: 'Favorite words',
     cloth: '#c08d2a',
     foil: '#1d1a14',
@@ -430,6 +472,7 @@ export function liveBooks(feed) {
   for (const book of feed?.books ?? []) {
     const [cloth, foil] = READ_CLOTHS[hash(book.title) % READ_CLOTHS.length];
     const h = hash(book.title + (book.author ?? ''));
+    const mine = LIBRARY.flat().find((p) => sameBook(p, book)); // if I own it, it looks like my copy
     books.push({
       id: `book-${book.id}`,
       section: book.status === 'reading' ? 'reading' : 'read',
@@ -441,6 +484,7 @@ export function liveBooks(feed) {
       height: 2.05 + (h % 7) * 0.07,
       width: 1.4 + (h % 5) * 0.06,
       thickness: thick(book.notes, 0.26, 0.6, 0.03),
+      ...(mine && { cloth: mine.cloth, foil: mine.foil, height: mine.height, width: mine.width, thickness: mine.thickness, sans: mine.sans, finish: mine.finish }),
       ribbon: book.status === 'reading',
       live: true,
       spec: {
