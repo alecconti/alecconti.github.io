@@ -10,30 +10,28 @@ https://alecconti.vercel.app/#about
 
 ### Hello.
 
-I’m Alec Conti, a quantitative analyst at PNC in Pittsburgh. I model how long customers will keep their accounts, and I build agents that take over the tedious parts of the work.
+I’m Alec Conti, a quantitative analyst at PNC in Pittsburgh. I model how long customers will keep their accounts, and I build AI agents that take over the tedious parts of the work.
 
-What I’ve learned from doing both is what to give the agent. It’s good at finding things, like the model code behind a chart in a report. I don’t trust it with the numbers. So I let it search, and keep the arithmetic in code I can test.
+AI agents are good at finding things, but I don’t trust them with the numbers. So I let them search, and keep the arithmetic in code I can test.
 
 Outside work I built [Lexicon](https://lexicon-dusky-kappa.vercel.app), because saving an idea doesn’t teach it to you. Recalling it does. Lexicon shows me the title of something I saved and waits for me to explain it.
 
 ### Where to start
 
-- **Agents**, for the two I built at PNC.
-- **PNC**, for the statistics.
-- **AirPod Mouse**, for answering Claude Code by nodding.
-- **The notebooks**, for what I’m reading. They come straight from Lexicon, so they include the words I had to look up.
+- **Agents**, for the work I’ve handed to AI, and what I kept.
+- **PNC**, for my day job: predicting when customers leave.
+- **AirPod Mouse**, for answering an AI by nodding.
+- **The notebooks**, for what I’m reading. They update themselves, and include the words I had to look up.
 
 ### Pennsylvania State University
 
 B.S. Computer Science, minor in Mathematics · May 2025
 
-The courses closest to what I do now are Statistical Inference, Probability Theory and Mathematics of Machine Learning. The retention models in the PNC book are fit by maximum likelihood and compared with likelihood-ratio tests, which is Statistical Inference applied to checking accounts.
+The courses closest to what I do now are Statistical Inference, Probability Theory and Mathematics of Machine Learning.
 
 I also took Mathematics of Finance, Game Theory, and Data Structures & Algorithms.
 
 ### What I can use
-
-Everything in the first two lists was used for something on this shelf.
 
 #### At work
 
@@ -59,29 +57,31 @@ https://alecconti.vercel.app/#agents
 
 ### Agents
 
-I’ve built two agents at PNC. One runs the models that estimate how long customers will stay. The other helps write the documents that show whether a model still works.
+An agent is AI that carries out a task, not just answers a question. I build them for tedious work people already do by hand.
 
-### The retention modeling agent
+My rule: let the agent search, keep the arithmetic in code I can test, and decide which calls should stay with a person.
+
+### The retention agent
 
 PNC · designed and owned
 
-It runs marketing’s retention modeling workflow for retail deposit products. That work used to be spread over **about 20 Jupyter notebooks**. Now it’s one tool, with a dashboard people can share.
+Marketing needs to know how long customers will keep their accounts.
 
-I prototyped it in GitHub Copilot CLI, then moved it to Microsoft 365 Copilot so the whole team could use it. The models it runs are described in the PNC book.
+Working that out took **about 20 separate notebooks** of code.
 
-I’m now extending it to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.
+I designed an agent that runs the work. Now it’s **one tool**, with a dashboard people can share. I started it in my terminal, then moved it to Microsoft 365 Copilot so the whole team could use it. Next, it will also estimate what a customer is worth, and track how accurate its forecasts turn out to be.
 
 GitHub Copilot CLI, Microsoft 365 Copilot, Python
 
-### The documentation agent
+### The report agent
 
 PNC · built
 
-A backtesting report is full of charts and text, and each piece comes from model code somewhere. To produce the report again, you first have to find that code.
+The bank checks its models’ past predictions against what happened, and writes up the results.
 
-The agent does the finding. It looks for the source code behind each report and matches it to the code that generates the document. The tool then regenerates the charts and text.
+Each report needs charts, text and the exact code behind them. The vendor tool that made them was unreliable.
 
-It covers **about 10 reports** and replaced an unreliable vendor tool. The reports now take fewer people to produce.
+I built a tool where the agent finds the code, and ordinary software makes the charts and text. It covers **about 10 reports**, and they take fewer people to produce.
 
 Node.js, FastAPI, GitHub Copilot CLI
 
@@ -93,22 +93,32 @@ https://alecconti.vercel.app/#pnc
 
 Aug 2025 – present · Pittsburgh
 
-I’m in PNC’s Quantitative Analytics Development Program, which moves you between teams. Mine have been model backtesting, stress testing and, now, marketing growth.
+I predict how long customers will keep their accounts. Before that, I checked whether the bank’s models were getting things right.
 
-### Marketing growth
+I’m in the Quantitative Analytics Development Program, which moves you between teams. Mine have been model backtesting, stress testing and, now, marketing growth.
 
-Current rotation
+### Predicting when customers leave
 
-- Rebuilt the retention model behind marketing’s estimates of customer lifetime value. The old one fit a curve to past retention by least squares. The new ones (shifted beta-geometric and beta discrete Weibull, fit by **maximum likelihood**) start from the customers: each has some chance of leaving, and the chances differ. So there’s a reason for the shape of the curve, and a way to test it.
-- Checked the new models with likelihood-ratio tests and backtests. They’ve been adopted for checking accounts, and the other asset classes are planned for the next budget cycle.
-- Designed and own an agent that runs the retention workflow for retail deposit products. It replaced **about 20 Jupyter notebooks** with one tool and a dashboard people can share. The Agents book has more on it.
-- Worked with product strategy leaders to get recent changes to onboarding into the growth forecasts, after exploring and testing them in the data.
-- In progress: extending the agent to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.
+Marketing growth · current rotation
 
-### Model monitoring
+To know what a customer is worth, marketing has to know how long they’ll stay.
 
-- Built a tool that regenerates the charts and text of **about 10 backtesting reports**, with an agent that finds the model code behind each one. It replaced an unreliable vendor tool, and the reports now take fewer people to produce. I presented it to **about 300 people** at a lunch-and-learn.
-- Wrote Python and PySpark workflows that reproduce monitoring reports and trace a wrong number back through the systems it came from. In one monitoring run, working with model owners and data teams, we found and fixed **21 data-quality issues**.
+The old model drew a curve through past data. It couldn’t say why the curve had that shape.
+
+I rebuilt it around the customers: each has some chance of leaving, and some are likelier to leave than others. That explains the shape of the curve, and can be tested. I checked the new models against past data, and they’ve been **adopted for checking accounts**. Other account types are planned next.
+
+I also built the agent that runs this work, and helped get recent changes to customer onboarding into the growth forecasts.
+
+### Checking the bank’s models
+
+Model monitoring · earlier rotation
+
+A bank has to keep checking its models: did what they predicted actually happen? The answers go into reports.
+
+The vendor tool that made those reports was unreliable, and when a number looked wrong, someone had to find out where it came from.
+
+- I built a replacement that makes **about 10 reports** with fewer people, and presented it to **about 300 people**.
+- I wrote code that traces a wrong number back to its source. In one round of checks, working with other teams, we found and fixed **21 data problems**.
 
 ### Tools & methods
 
@@ -132,11 +142,11 @@ A consulting firm that builds on Microsoft software, started by Accenture and Mi
 
 ### What I did
 
-- Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p).
+- Worked on an AI model that sorts service requests into categories. I tested which instructions worked best: whether to show it one example or several, and how much randomness to allow.
 
 ### Tools
 
-Prompt design, Few-shot evaluation, LLM classification
+Prompt design, Few-shot evaluation, Temperature and top-p, LLM classification
 
 ## Federated Hermes: Data Engineering Intern, 2023
 
@@ -150,8 +160,8 @@ An investment manager based in Pittsburgh.
 
 ### What I did
 
-- Won **first place in the intern hackathon**: argued for the problem our team should solve, then built a site that scores the news about a stock, with Python and NewsAPI. It’s in the Projects book.
-- Worked on the data engineering team’s reports in Python and SQL on Azure Databricks, and learned how a lakehouse and a warehouse run in production.
+- Won **first place in the intern hackathon**: my team built a site that scores whether the news about a stock is good or bad. I argued for the problem we should solve.
+- Worked on the data engineering team’s reports, and learned how a company’s data is stored and kept running.
 
 ### Tools
 
@@ -211,9 +221,13 @@ https://alecconti.vercel.app/#airpod-mouse
 
 ### AirPod Mouse
 
-AirPods already know how your head moves. That is enough to answer an agent.
+Answer an AI by nodding.
 
-A mouse points at things on a screen. Agents mostly don’t need pointing. They need a yes, a no, or one of a few choices, and they need it while you are away from the keyboard. Here the AirPods read the question aloud and you answer with your head.
+AI coding assistants like Claude Code work on their own, but stop to ask before doing something important.
+
+If you’ve walked away from the keyboard, they just wait.
+
+AirPods already know how your head moves. So they read you the question, you nod or shake your head, and the work carries on. It’s a working prototype.
 
 ### Four signals
 
@@ -222,31 +236,70 @@ A mouse points at things on a screen. Agents mostly don’t need pointing. They 
 - **Tilt left**: The third.
 - **Tilt right**: The fourth.
 
-Claude Code’s own questions come with two to four options, so four gestures cover them. Calibration takes 45 seconds, once.
+Claude Code’s questions have two to four options, so four signals cover them. It learns your movements once, in 45 seconds.
 
 ### How it works
 
-- A small Swift app streams head motion from the AirPods, up to 50 times a second.
-- Python tells the four gestures apart, using your own calibration.
-- Hooks in Claude Code send permission prompts and multiple-choice questions to your ears, and bring the answer back.
-- If a read is unclear, it asks once more. If it’s still unclear, the normal prompt appears on screen. It never blocks the agent.
+- A small Mac app reads your head motion from the AirPods.
+- A program works out which of the four signals you made.
+- Your answer goes back to Claude Code.
+- If it’s unclear, it asks once more. If it’s still unclear, the question appears on screen as usual.
 
-### The decision model
+You can also watch a 3D head on the Mac copy yours.
 
-Four gestures can’t answer “what should I do this afternoon?” in one go. So a decision model turns a complex question into a series of simple ones. Claude drafts the possible answers, and a Bayesian engine picks whichever question will narrow them most.
+### Bigger questions
 
-Each answer counts as evidence, not fact, so a misread usually costs another question, not a wrong result. In simulation, choosing among 12 options with gestures read right 80% of the time:
+“What should I do this afternoon?” has more than four answers.
 
-- Yes or no only: 93.1% correct, after 13.6 answers on average.
-- Four signals: **98.0% correct, after 4.8**.
+So it plays Twenty Questions. Claude lists the possible answers, and the program asks whichever question narrows them down most. One misread nod usually costs an extra question, not a wrong answer.
 
-The catch is that four options take longer to hear than one question. By my estimate, if everything is read aloud, the two take about the same time. Four signals win when the options are already on a screen you can see.
-
-### Seeing it
-
-A visualizer on the Mac shows a 3D head copying yours, the gesture it detected, and live graphs of the motion. Camera frames are neither saved nor sent anywhere.
+In a simulation with 12 possible answers and one signal in five misread, it was **right 98% of the time, after about five questions**. With only yes and no, it took about 14. Four options take longer to hear, though, so they save time only when you can see them on a screen.
 
 Python, Swift, Claude Code hooks, Claude API, Bayesian inference, JavaScript
+
+## Lexicon: Save an idea, then explain it back
+
+https://alecconti.vercel.app/#lexicon
+
+### Lexicon
+
+Save an idea, then explain it back.
+
+Saving an idea doesn’t teach it to you. Recalling it does.
+
+So Lexicon keeps the ideas, quotes and words I want to remember, and later asks me to explain them. I built it for my phone.
+
+You can [try the demo](https://lexicon-dusky-kappa.vercel.app) without signing up. It gives you your own copy of some sample ideas for a week.
+
+### A review
+
+- Lexicon picks five ideas, starting with the ones that have waited longest.
+- It shows only the title of each. You say what you remember.
+- Then it shows your note, and you mark whether you got it.
+
+A new idea comes up the next day. Each time you get it right, the wait grows: 4 days, then 7, 14 and 30. Miss it, and it’s back in 2.
+
+If you answer aloud, AI can grade you against your own note. You can overrule it.
+
+### Saving something
+
+You say where it’s from, then the line: “From Impro by Keith Johnstone. Quote…”
+
+A single AI call writes it down, finds the source and links it to other ideas about the same thing. It keeps your words, minus the ums.
+
+Plain rules, not the AI, decide when to stop and ask you. It asks before adding a new book, or when it isn’t sure which one you meant.
+
+A single word needs no AI to define it. Lexicon looks it up in a dictionary.
+
+### Where it all goes
+
+Onto a map, where you can see which ideas are linked. And onto this shelf: Field Notes, Commonplace, A Private Lexicon and the books I’m reading are all printed from it. Anything I mark private stays off.
+
+### Thinking aloud
+
+Lexicon also has short speaking games, based on Keith Johnstone’s *Impro*. They’re practice at answering before you can second-guess yourself. [Play one](https://lexicon-dusky-kappa.vercel.app/play).
+
+Next.js, TypeScript, Turso, Gemini, Vercel
 
 ## Projects: Things I built
 
@@ -254,47 +307,34 @@ https://alecconti.vercel.app/#projects
 
 ### Projects
 
-A tool for remembering more, a tool for watching less YouTube, two experiments with the stock market, and the site you’re on.
-
-### Lexicon
-
-2026
-
-Saving an idea doesn’t teach it to you. Recalling it does. So Lexicon brings back five ideas at a time, shows only the title of each, and waits for you to explain it. The ones you get right come back less and less often.
-
-To save a quote from a book, you say where it’s from, read it aloud, and Lexicon files it. Ideas about the same thing are linked, and you can see the links on a map.
-
-It’s the source of the notebooks on this shelf. [Try the demo](https://lexicon-dusky-kappa.vercel.app).
-
-Next.js, TypeScript, Turso, Gemini, Vercel
+A tool for watching less YouTube, two experiments with the stock market, and the site you’re on.
 
 ### Alec Tube
 
 2026
 
-YouTube without the pull. Five good videos a day, from channels you choose, and at most three on the go. To start a fourth, finish one or drop one.
+YouTube is good at keeping you there. Alec Tube gives you five videos a day, from channels you choose, and then stops. You can have three unfinished at once. To start a fourth, finish one or drop one.
 
-- Picks come only from your channels, sorted by topic. New ones arrive tomorrow.
-- Remembers your place in every video, and syncs between devices with no account.
-- Share a link and someone else starts with your channels, then makes the list their own.
+- Remembers your place in every video, on all your devices, with no account.
+- Share a link and someone else starts with your channels.
 
 The idea comes from Tristan Hume’s YouTube tier list and Andrej Karpathy’s TristanTube. [Watch something](https://alec-tube.vercel.app).
 
 JavaScript, YouTube, Vercel
 
-### Unsupervised stock trading strategy
+### Grouping stocks that move alike
 
 August 2024
 
-I built this by following a YouTube tutorial. It groups S&P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.
+I built this by following a YouTube tutorial. It sorts S&P 500 stocks into groups that behave alike, then picks the mix that would have had the best return for its risk. That’s on past prices, which is not a promise about future ones.
 
-Python, scikit-learn, Pandas, NumPy, PyPortfolioOpt, Matplotlib
+K-Means, Fama-French factors, Python, scikit-learn, Pandas, NumPy, PyPortfolioOpt, Matplotlib
 
-### Stock sentiment analysis site
+### Is the news good for this stock?
 
 July 2023
 
-Scores how the news is talking about a stock. The articles come from NewsAPI and the interface is Streamlit. My team built it for the Federated Hermes intern hackathon, and it took first place.
+This site reads the news about a stock and scores how good or bad it sounds. My team built it for the Federated Hermes intern hackathon, and it took **first place**.
 
 Python, Streamlit, NewsAPI
 
@@ -302,7 +342,7 @@ Python, Streamlit, NewsAPI
 
 2026
 
-The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.
+The site you’re reading: a corner of my room, in 3-D. The cloth, foil, wood and leaves are all made in code. It replaced a Windows 95 desktop that had Minesweeper.
 
 Three.js, JavaScript, CSS
 
@@ -336,4 +376,4 @@ I am seated in an office, surrounded by heads and bodies.
 
 ## Notebooks
 
-Field Notes, Commonplace, A Private Lexicon and the reading shelf change as Alec saves things in Lexicon. They are available as JSON: https://lexicon-dusky-kappa.vercel.app/api/public/shelf
+Ideas (Field Notes), quotes (Commonplace), words (A Private Lexicon) and books Alec is reading. They update as he saves things in Lexicon, his note-taking app. The data, as JSON: https://lexicon-dusky-kappa.vercel.app/api/public/shelf

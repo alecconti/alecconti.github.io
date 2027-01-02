@@ -75,6 +75,16 @@ const EMBLEMS = {
       ctx.restore();
     }
   },
+  /** Five dots, three filled: how well an idea has stuck. */
+  recall(ctx, x, y, s) {
+    ctx.lineWidth = s * 0.06;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(x + (i - 2) * s * 0.52, y, s * (i < 3 ? 0.18 : 0.15), 0, Math.PI * 2);
+      if (i < 3) ctx.fill();
+      else ctx.stroke();
+    }
+  },
   /** A corner of a when-are-you-free grid: the times that work are filled in. */
   grid(ctx, x, y, s) {
     const cell = s * 0.5;
@@ -143,7 +153,7 @@ export function spineArt(book, length, renderer) {
   ctx.translate(T / 2, H * 0.105);
   ctx.rotate(Math.PI / 2);
   ctx.textBaseline = 'alphabetic';
-  const title = (book.spineTitle || book.title).toUpperCase();
+  const title = book.title.toUpperCase();
   const roomy = T > 190 && book.subtitle;
   const size = fit(ctx, title, 500, Math.round(Math.min(T * 0.37, 92)), H * 0.62, 0.07);
   ctx.fillText(title, 0, roomy ? size * 0.1 : size * 0.33);

@@ -49,21 +49,20 @@ const about = {
     Contents: 'What I do, what I studied, what I can use, how to reach me',
   },
   blocks: () => [
-    b(`<h2>Hello.</h2><p class="lede">I’m Alec Conti, a quantitative analyst at PNC in Pittsburgh. I model how long customers will keep their accounts, and I build agents that take over the tedious parts of the work.</p>`),
-    b(`<p>What I’ve learned from doing both is what to give the agent. It’s good at finding things, like the model code behind a chart in a report. I don’t trust it with the numbers. So I let it search, and keep the arithmetic in code I can test.</p>`),
+    b(`<h2>Hello.</h2><p class="lede">I’m Alec Conti, a quantitative analyst at PNC in Pittsburgh. I model how long customers will keep their accounts, and I build AI agents that take over the tedious parts of the work.</p>`),
+    b(`<p>AI agents are good at finding things, but I don’t trust them with the numbers. So I let them search, and keep the arithmetic in code I can test.</p>`),
     b(`<p>Outside work I built <a href="${LEXICON_APP}" target="_blank" rel="noopener">Lexicon</a>, because saving an idea doesn’t teach it to you. Recalling it does. Lexicon shows me the title of something I saved and waits for me to explain it.</p>`),
     chapter('Where to start'),
     ...list([
-      '<strong>Agents</strong>, for the two I built at PNC.',
-      '<strong>PNC</strong>, for the statistics.',
-      '<strong>AirPod Mouse</strong>, for answering Claude Code by nodding.',
-      '<strong>The notebooks</strong>, for what I’m reading. They come straight from Lexicon, so they include the words I had to look up.',
+      '<strong>Agents</strong>, for the work I’ve handed to AI, and what I kept.',
+      '<strong>PNC</strong>, for my day job: predicting when customers leave.',
+      '<strong>AirPod Mouse</strong>, for answering an AI by nodding.',
+      '<strong>The notebooks</strong>, for what I’m reading. They update themselves, and include the words I had to look up.',
     ]),
     chapter('Pennsylvania State University', 'B.S. Computer Science, minor in Mathematics · May 2025'),
-    b(`<p>The courses closest to what I do now are Statistical Inference, Probability Theory and Mathematics of Machine Learning. The retention models in the PNC book are fit by maximum likelihood and compared with likelihood-ratio tests, which is Statistical Inference applied to checking accounts.</p>`),
+    b(`<p>The courses closest to what I do now are Statistical Inference, Probability Theory and Mathematics of Machine Learning.</p>`),
     b(`<p>I also took Mathematics of Finance, Game Theory, and Data Structures &amp; Algorithms.</p>`),
     chapter('What I can use'),
-    b(`<p>Everything in the first two lists was used for something on this shelf.</p>`),
     b(`<h3>At work</h3>`), tags(['Python', 'SQL', 'PySpark', 'Azure Databricks', 'Node.js', 'FastAPI', 'GitHub Copilot CLI', 'Microsoft 365 Copilot agents']),
     b(`<h3>In my own projects</h3>`), tags(['Claude Code', 'Claude API', 'TypeScript', 'JavaScript', 'Next.js', 'Three.js', 'Swift', 'Pandas', 'NumPy', 'scikit-learn', 'Matplotlib', 'Streamlit']),
     b(`<h3>Also</h3>`), tags(['Java', 'C', 'Docker', 'TensorFlow', 'Power BI', 'GitHub Copilot SDK']),
@@ -105,9 +104,9 @@ const avanade = internship({
   location: 'Philadelphia',
   blurb: 'A consulting firm that builds on Microsoft software, started by Accenture and Microsoft.',
   did: [
-    'Tuned the prompts for a language model that sorts service requests into categories. I compared giving it one example with giving it several, and tried different sampling settings (temperature, top-p).',
+    'Worked on an AI model that sorts service requests into categories. I tested which instructions worked best: whether to show it one example or several, and how much randomness to allow.',
   ],
-  tools: ['Prompt design', 'Few-shot evaluation', 'LLM classification'],
+  tools: ['Prompt design', 'Few-shot evaluation', 'Temperature and top-p', 'LLM classification'],
   cloth: '#5a6b3c',
   foil: '#efe3c2',
   theme: { binding: 'Olive cloth, cream foil', theme: 'Prompts, measured' },
@@ -123,8 +122,8 @@ const federated = internship({
   location: 'Pittsburgh',
   blurb: 'An investment manager based in Pittsburgh.',
   did: [
-    'Won <strong>first place in the intern hackathon</strong>: argued for the problem our team should solve, then built a site that scores the news about a stock, with Python and NewsAPI. It’s in the Projects book.',
-    'Worked on the data engineering team’s reports in Python and SQL on Azure Databricks, and learned how a lakehouse and a warehouse run in production.',
+    'Won <strong>first place in the intern hackathon</strong>: my team built a site that scores whether the news about a stock is good or bad. I argued for the problem we should solve.',
+    'Worked on the data engineering team’s reports, and learned how a company’s data is stored and kept running.',
   ],
   tools: ['Python', 'SQL', 'Azure Databricks', 'NewsAPI'],
   cloth: '#1d2d4f',
@@ -151,19 +150,18 @@ const pnc = {
     Location: 'Pittsburgh',
   },
   blocks: () => [
-    b(`<h2>Quantitative Analyst</h2><p class="meta">Aug 2025 – present · Pittsburgh</p><p class="lede">I’m in PNC’s Quantitative Analytics Development Program, which moves you between teams. Mine have been model backtesting, stress testing and, now, marketing growth.</p>`),
-    chapter('Marketing growth', 'Current rotation'),
+    b(`<h2>Quantitative Analyst</h2><p class="meta">Aug 2025 – present · Pittsburgh</p><p class="lede">I predict how long customers will keep their accounts. Before that, I checked whether the bank’s models were getting things right.</p><p>I’m in the Quantitative Analytics Development Program, which moves you between teams. Mine have been model backtesting, stress testing and, now, marketing growth.</p>`),
+    chapter('Predicting when customers leave', 'Marketing growth · current rotation'),
+    b(`<p>To know what a customer is worth, marketing has to know how long they’ll stay.</p>`),
+    b(`<p>The old model drew a curve through past data. It couldn’t say why the curve had that shape.</p>`),
+    b(`<p>I rebuilt it around the customers: each has some chance of leaving, and some are likelier to leave than others. That explains the shape of the curve, and can be tested. I checked the new models against past data, and they’ve been <strong>adopted for checking accounts</strong>. Other account types are planned next.</p>`),
+    b(`<p>I also built the agent that runs this work, and helped get recent changes to customer onboarding into the growth forecasts.</p>`),
+    chapter('Checking the bank’s models', 'Model monitoring · earlier rotation'),
+    b(`<p>A bank has to keep checking its models: did what they predicted actually happen? The answers go into reports.</p>`),
+    b(`<p>The vendor tool that made those reports was unreliable, and when a number looked wrong, someone had to find out where it came from.</p>`),
     ...list([
-      'Rebuilt the retention model behind marketing’s estimates of customer lifetime value. The old one fit a curve to past retention by least squares. The new ones (shifted beta-geometric and beta discrete Weibull, fit by <strong>maximum likelihood</strong>) start from the customers: each has some chance of leaving, and the chances differ. So there’s a reason for the shape of the curve, and a way to test it.',
-      'Checked the new models with likelihood-ratio tests and backtests. They’ve been adopted for checking accounts, and the other asset classes are planned for the next budget cycle.',
-      'Designed and own an agent that runs the retention workflow for retail deposit products. It replaced <strong>about 20 Jupyter notebooks</strong> with one tool and a dashboard people can share. The Agents book has more on it.',
-      'Worked with product strategy leaders to get recent changes to onboarding into the growth forecasts, after exploring and testing them in the data.',
-      'In progress: extending the agent to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.',
-    ]),
-    chapter('Model monitoring'),
-    ...list([
-      'Built a tool that regenerates the charts and text of <strong>about 10 backtesting reports</strong>, with an agent that finds the model code behind each one. It replaced an unreliable vendor tool, and the reports now take fewer people to produce. I presented it to <strong>about 300 people</strong> at a lunch-and-learn.',
-      'Wrote Python and PySpark workflows that reproduce monitoring reports and trace a wrong number back through the systems it came from. In one monitoring run, working with model owners and data teams, we found and fixed <strong>21 data-quality issues</strong>.',
+      'I built a replacement that makes <strong>about 10 reports</strong> with fewer people, and presented it to <strong>about 300 people</strong>.',
+      'I wrote code that traces a wrong number back to its source. In one round of checks, working with other teams, we found and fixed <strong>21 data problems</strong>.',
     ]),
     chapter('Tools & methods'),
     b(`<h3>Tools</h3>`),
@@ -186,19 +184,21 @@ const agents = {
   spec: {
     Binding: 'Clay cloth, cream foil',
     Format: '6 × 9 in, sewn',
-    Theme: 'Retention modeling and model documentation',
+    Theme: 'What to give an AI, and what to keep',
+    Contents: 'Two agents I built at PNC',
   },
   blocks: () => [
-    b(`<h2>Agents</h2><p class="lede">I’ve built two agents at PNC. One runs the models that estimate how long customers will stay. The other helps write the documents that show whether a model still works.</p>`),
-    chapter('The retention modeling agent', 'PNC · designed and owned'),
-    b(`<p>It runs marketing’s retention modeling workflow for retail deposit products. That work used to be spread over <strong>about 20 Jupyter notebooks</strong>. Now it’s one tool, with a dashboard people can share.</p>`),
-    b(`<p>I prototyped it in GitHub Copilot CLI, then moved it to Microsoft 365 Copilot so the whole team could use it. The models it runs are described in the PNC book.</p>`),
-    b(`<p>I’m now extending it to measure customer and residual lifetime value, and to keep track of how accurate its forecasts turn out to be.</p>`),
+    b(`<h2>Agents</h2><p class="lede">An agent is AI that carries out a task, not just answers a question. I build them for tedious work people already do by hand.</p>`),
+    b(`<p>My rule: let the agent search, keep the arithmetic in code I can test, and decide which calls should stay with a person.</p>`),
+    chapter('The retention agent', 'PNC · designed and owned'),
+    b(`<p>Marketing needs to know how long customers will keep their accounts.</p>`),
+    b(`<p>Working that out took <strong>about 20 separate notebooks</strong> of code.</p>`),
+    b(`<p>I designed an agent that runs the work. Now it’s <strong>one tool</strong>, with a dashboard people can share. I started it in my terminal, then moved it to Microsoft 365 Copilot so the whole team could use it. Next, it will also estimate what a customer is worth, and track how accurate its forecasts turn out to be.</p>`),
     tags(['GitHub Copilot CLI', 'Microsoft 365 Copilot', 'Python']),
-    chapter('The documentation agent', 'PNC · built'),
-    b(`<p>A backtesting report is full of charts and text, and each piece comes from model code somewhere. To produce the report again, you first have to find that code.</p>`),
-    b(`<p>The agent does the finding. It looks for the source code behind each report and matches it to the code that generates the document. The tool then regenerates the charts and text.</p>`),
-    b(`<p>It covers <strong>about 10 reports</strong> and replaced an unreliable vendor tool. The reports now take fewer people to produce.</p>`),
+    chapter('The report agent', 'PNC · built'),
+    b(`<p>The bank checks its models’ past predictions against what happened, and writes up the results.</p>`),
+    b(`<p>Each report needs charts, text and the exact code behind them. The vendor tool that made them was unreliable.</p>`),
+    b(`<p>I built a tool where the agent finds the code, and ordinary software makes the charts and text. It covers <strong>about 10 reports</strong>, and they take fewer people to produce.</p>`),
     tags(['Node.js', 'FastAPI', 'GitHub Copilot CLI']),
   ],
 };
@@ -223,31 +223,28 @@ const airpodMouse = {
     Status: 'Working prototype, 2026',
   },
   blocks: () => [
-    b(`<h2>AirPod Mouse</h2><p class="lede">AirPods already know how your head moves. That is enough to answer an agent.</p>`),
-    b(`<p>A mouse points at things on a screen. Agents mostly don’t need pointing. They need a yes, a no, or one of a few choices, and they need it while you are away from the keyboard. Here the AirPods read the question aloud and you answer with your head.</p>`),
+    b(`<h2>AirPod Mouse</h2><p class="lede">Answer an AI by nodding.</p>`),
+    b(`<p>AI coding assistants like Claude Code work on their own, but stop to ask before doing something important.</p>`),
+    b(`<p>If you’ve walked away from the keyboard, they just wait.</p>`),
+    b(`<p>AirPods already know how your head moves. So they read you the question, you nod or shake your head, and the work carries on. It’s a working prototype.</p>`),
     chapter('Four signals'),
     b(`<div class="entry"><p><strong>Nod</strong></p><p>Yes, or the first option.</p></div>`),
     b(`<div class="entry"><p><strong>Shake</strong></p><p>No, or the second.</p></div>`),
     b(`<div class="entry"><p><strong>Tilt left</strong></p><p>The third.</p></div>`),
     b(`<div class="entry"><p><strong>Tilt right</strong></p><p>The fourth.</p></div>`),
-    b(`<p>Claude Code’s own questions come with two to four options, so four gestures cover them. Calibration takes 45 seconds, once.</p>`),
+    b(`<p>Claude Code’s questions have two to four options, so four signals cover them. It learns your movements once, in 45 seconds.</p>`),
     chapter('How it works'),
     ...list([
-      'A small Swift app streams head motion from the AirPods, up to 50 times a second.',
-      'Python tells the four gestures apart, using your own calibration.',
-      'Hooks in Claude Code send permission prompts and multiple-choice questions to your ears, and bring the answer back.',
-      'If a read is unclear, it asks once more. If it’s still unclear, the normal prompt appears on screen. It never blocks the agent.',
+      'A small Mac app reads your head motion from the AirPods.',
+      'A program works out which of the four signals you made.',
+      'Your answer goes back to Claude Code.',
+      'If it’s unclear, it asks once more. If it’s still unclear, the question appears on screen as usual.',
     ]),
-    chapter('The decision model'),
-    b(`<p>Four gestures can’t answer “what should I do this afternoon?” in one go. So a decision model turns a complex question into a series of simple ones. Claude drafts the possible answers, and a Bayesian engine picks whichever question will narrow them most.</p>`),
-    b(`<p>Each answer counts as evidence, not fact, so a misread usually costs another question, not a wrong result. In simulation, choosing among 12 options with gestures read right 80% of the time:</p>`),
-    ...list([
-      'Yes or no only: 93.1% correct, after 13.6 answers on average.',
-      'Four signals: <strong>98.0% correct, after 4.8</strong>.',
-    ]),
-    b(`<p>The catch is that four options take longer to hear than one question. By my estimate, if everything is read aloud, the two take about the same time. Four signals win when the options are already on a screen you can see.</p>`),
-    chapter('Seeing it'),
-    b(`<p>A visualizer on the Mac shows a 3D head copying yours, the gesture it detected, and live graphs of the motion. Camera frames are neither saved nor sent anywhere.</p>`),
+    b(`<p>You can also watch a 3D head on the Mac copy yours.</p>`),
+    chapter('Bigger questions'),
+    b(`<p>“What should I do this afternoon?” has more than four answers.</p>`),
+    b(`<p>So it plays Twenty Questions. Claude lists the possible answers, and the program asks whichever question narrows them down most. One misread nod usually costs an extra question, not a wrong answer.</p>`),
+    b(`<p>In a simulation with 12 possible answers and one signal in five misread, it was <strong>right 98% of the time, after about five questions</strong>. With only yes and no, it took about 14. Four options take longer to hear, though, so they save time only when you can see them on a screen.</p>`),
     tags(['Python', 'Swift', 'Claude Code hooks', 'Claude API', 'Bayesian inference', 'JavaScript']),
   ],
 };
@@ -309,6 +306,51 @@ const letsMeet = {
   ],
 };
 
+const lexicon = {
+  id: 'lexicon',
+  section: 'projects',
+  title: 'Lexicon',
+  subtitle: 'Save an idea, then explain it back',
+  cloth: '#1d1d20',
+  foil: '#e9e8e5',
+  finish: 'lacquer',
+  emblem: 'recall',
+  height: 2.36,
+  width: 1.58,
+  thickness: 0.44,
+  spec: {
+    Binding: 'Black lacquer, white foil',
+    Format: '6 × 9 in, sewn',
+    Theme: 'Remembering what I read',
+    Needs: 'A phone or a browser',
+    Status: 'In use, 2026',
+  },
+  blocks: () => [
+    b(`<h2>Lexicon</h2><p class="lede">Save an idea, then explain it back.</p>`),
+    b(`<p>Saving an idea doesn’t teach it to you. Recalling it does.</p>`),
+    b(`<p>So Lexicon keeps the ideas, quotes and words I want to remember, and later asks me to explain them. I built it for my phone.</p>`),
+    b(`<p>You can <a href="${LEXICON_APP}" target="_blank" rel="noopener">try the demo</a> without signing up. It gives you your own copy of some sample ideas for a week.</p>`),
+    chapter('A review'),
+    ...list([
+      'Lexicon picks five ideas, starting with the ones that have waited longest.',
+      'It shows only the title of each. You say what you remember.',
+      'Then it shows your note, and you mark whether you got it.',
+    ]),
+    b(`<p>A new idea comes up the next day. Each time you get it right, the wait grows: 4 days, then 7, 14 and 30. Miss it, and it’s back in 2.</p>`),
+    b(`<p>If you answer aloud, AI can grade you against your own note. You can overrule it.</p>`),
+    chapter('Saving something'),
+    b(`<p>You say where it’s from, then the line: “From Impro by Keith Johnstone. Quote…”</p>`),
+    b(`<p>A single AI call writes it down, finds the source and links it to other ideas about the same thing. It keeps your words, minus the ums.</p>`),
+    b(`<p>Plain rules, not the AI, decide when to stop and ask you. It asks before adding a new book, or when it isn’t sure which one you meant.</p>`),
+    b(`<p>A single word needs no AI to define it. Lexicon looks it up in a dictionary.</p>`),
+    chapter('Where it all goes'),
+    b(`<p>Onto a map, where you can see which ideas are linked. And onto this shelf: Field Notes, Commonplace, A Private Lexicon and the books I’m reading are all printed from it. Anything I mark private stays off.</p>`),
+    chapter('Thinking aloud'),
+    b(`<p>Lexicon also has short speaking games, based on Keith Johnstone’s <em>Impro</em>. They’re practice at answering before you can second-guess yourself. <a href="${LEXICON_APP}/play" target="_blank" rel="noopener">Play one</a>.</p>`),
+    tags(['Next.js', 'TypeScript', 'Turso', 'Gemini', 'Vercel']),
+  ],
+};
+
 const projects = {
   id: 'projects',
   section: 'projects',
@@ -319,31 +361,25 @@ const projects = {
   height: 2.5,
   width: 1.65,
   thickness: 0.55,
-  spec: { Binding: 'Forest cloth, gold foil', Format: '6.5 × 9.5 in, sewn', Theme: 'Memory, attention and markets' },
+  spec: { Binding: 'Forest cloth, gold foil', Format: '6.5 × 9.5 in, sewn', Theme: 'Attention and markets' },
   blocks: () => [
-    b(`<h2>Projects</h2><p class="lede">A tool for remembering more, a tool for watching less YouTube, two experiments with the stock market, and the site you’re on.</p>`),
-    chapter('Lexicon', '2026'),
-    b(`<p>Saving an idea doesn’t teach it to you. Recalling it does. So Lexicon brings back five ideas at a time, shows only the title of each, and waits for you to explain it. The ones you get right come back less and less often.</p>`),
-    b(`<p>To save a quote from a book, you say where it’s from, read it aloud, and Lexicon files it. Ideas about the same thing are linked, and you can see the links on a map.</p>`),
-    b(`<p>It’s the source of the notebooks on this shelf. <a href="${LEXICON_APP}" target="_blank" rel="noopener">Try the demo</a>.</p>`),
-    tags(['Next.js', 'TypeScript', 'Turso', 'Gemini', 'Vercel']),
+    b(`<h2>Projects</h2><p class="lede">A tool for watching less YouTube, two experiments with the stock market, and the site you’re on.</p>`),
     chapter('Alec Tube', '2026'),
-    b(`<p>YouTube without the pull. Five good videos a day, from channels you choose, and at most three on the go. To start a fourth, finish one or drop one.</p>`),
+    b(`<p>YouTube is good at keeping you there. Alec Tube gives you five videos a day, from channels you choose, and then stops. You can have three unfinished at once. To start a fourth, finish one or drop one.</p>`),
     ...list([
-      'Picks come only from your channels, sorted by topic. New ones arrive tomorrow.',
-      'Remembers your place in every video, and syncs between devices with no account.',
-      'Share a link and someone else starts with your channels, then makes the list their own.',
+      'Remembers your place in every video, on all your devices, with no account.',
+      'Share a link and someone else starts with your channels.',
     ]),
     b(`<p>The idea comes from Tristan Hume’s YouTube tier list and Andrej Karpathy’s TristanTube. <a href="https://alec-tube.vercel.app" target="_blank" rel="noopener">Watch something</a>.</p>`),
     tags(['JavaScript', 'YouTube', 'Vercel']),
-    chapter('Unsupervised stock trading strategy', 'August 2024'),
-    b(`<p>I built this by following a YouTube tutorial. It groups S&amp;P 500 stocks that behave alike, then builds portfolios from the groups. K-Means does the grouping, on technical indicators and Fama-French factor exposures. The weights are the ones with the highest Sharpe ratio on past prices, which is not a promise about future ones.</p>`),
-    tags(['Python', 'scikit-learn', 'Pandas', 'NumPy', 'PyPortfolioOpt', 'Matplotlib']),
-    chapter('Stock sentiment analysis site', 'July 2023'),
-    b(`<p>Scores how the news is talking about a stock. The articles come from NewsAPI and the interface is Streamlit. My team built it for the Federated Hermes intern hackathon, and it took first place.</p>`),
+    chapter('Grouping stocks that move alike', 'August 2024'),
+    b(`<p>I built this by following a YouTube tutorial. It sorts S&amp;P 500 stocks into groups that behave alike, then picks the mix that would have had the best return for its risk. That’s on past prices, which is not a promise about future ones.</p>`),
+    tags(['K-Means', 'Fama-French factors', 'Python', 'scikit-learn', 'Pandas', 'NumPy', 'PyPortfolioOpt', 'Matplotlib']),
+    chapter('Is the news good for this stock?', 'July 2023'),
+    b(`<p>This site reads the news about a stock and scores how good or bad it sounds. My team built it for the Federated Hermes intern hackathon, and it took <strong>first place</strong>.</p>`),
     tags(['Python', 'Streamlit', 'NewsAPI']),
     chapter('This bookshelf', '2026'),
-    b(`<p>The site you’re reading: a corner of my room, rebuilt in Three.js. The cloth, foil, wood and leaves are all made in code, and the notebooks are fed live from Lexicon. It replaced a Windows 95 desktop that had Minesweeper.</p>`),
+    b(`<p>The site you’re reading: a corner of my room, in 3-D. The cloth, foil, wood and leaves are all made in code. It replaced a Windows 95 desktop that had Minesweeper.</p>`),
     tags(['Three.js', 'JavaScript', 'CSS']),
   ],
 };
@@ -376,7 +412,7 @@ const FAVORITES = [
   }),
 ];
 
-export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, letsMeet, airpodMouse, projects, ...FAVORITES];
+export const STATIC_BOOKS = [about, agents, pnc, avanade, federated, letsMeet, airpodMouse, lexicon, projects, ...FAVORITES];
 
 /* ---------- The paperbacks from home, for company ---------- */
 
@@ -398,6 +434,9 @@ export const LIBRARY = [
     home('Napoleon: A Life', 'Andrew Roberts', '#1c1517', '#e6d3b0', 0.56, 2.2, 1.46),
   ],
 ];
+
+/** The same book, whoever typed the title. */
+export const sameBook = (a, z) => a.title.trim().toLowerCase() === z.title.trim().toLowerCase();
 
 /* ---------- Built from Lexicon ---------- */
 
@@ -483,7 +522,6 @@ export function liveBooks(feed) {
     id: 'words',
     section: 'notebooks',
     title: 'A Private Lexicon',
-    spineTitle: 'Lexicon',
     subtitle: 'Favorite words',
     cloth: '#c08d2a',
     foil: '#1d1a14',
@@ -507,6 +545,7 @@ export function liveBooks(feed) {
   for (const book of feed?.books ?? []) {
     const [cloth, foil] = READ_CLOTHS[hash(book.title) % READ_CLOTHS.length];
     const h = hash(book.title + (book.author ?? ''));
+    const mine = LIBRARY.flat().find((p) => sameBook(p, book)); // if I own it, it looks like my copy
     books.push({
       id: `book-${book.id}`,
       section: book.status === 'reading' ? 'reading' : 'read',
@@ -518,6 +557,7 @@ export function liveBooks(feed) {
       height: 2.05 + (h % 7) * 0.07,
       width: 1.4 + (h % 5) * 0.06,
       thickness: thick(book.notes, 0.26, 0.6, 0.03),
+      ...(mine && { cloth: mine.cloth, foil: mine.foil, height: mine.height, width: mine.width, thickness: mine.thickness, sans: mine.sans, finish: mine.finish }),
       ribbon: book.status === 'reading',
       live: true,
       spec: {

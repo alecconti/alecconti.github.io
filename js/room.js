@@ -352,10 +352,11 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   }
 
   /* The greeting, painted on the wall */
-  const hello = greeting('Hi, I’m Alec.');
-  const wide = narrow ? 9.4 : 7.6;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const hello = greeting('Hi, I’m Alec.', coarse ? 'Tap a book to read.' : 'Click a book to read.');
+  const wide = narrow ? 8.6 : 7.6;
   // on a phone it goes over the tower, however tall that has grown, clear of the cactus and under the fan
-  const helloY = narrow ? Math.min(tower.top + 3.7, CEILING - 3.4) : 7.7;
+  const helloY = narrow ? Math.min(tower.top + 4.7, CEILING - 3.4) : 7.35;
   const ink = material('plain', { color: '#f6ecd9', alphaMap: hello.texture, transparent: true, roughness: 0.75 });
   put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, helloY, 0.012).castShadow = false;
 

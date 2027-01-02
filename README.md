@@ -34,7 +34,7 @@ The words live in `js/books.js`. To add a book, add an entry to `STATIC_BOOKS`. 
 
 which rewrites the plain versions of the site: `read.html` for people, `llms.txt` for agents, and `sitemap.xml`.
 
-Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books come from Lexicon's public feed on every visit. In Lexicon, mark a book Reading or Finished on its source page to move it between shelves, and tag anything `Private` to keep it off the site. The paperbacks at the bottom are `LIBRARY`, the ones from my shelf at home. They don't open.
+Field Notes, Commonplace, A Private Lexicon and the Reading and Finished books come from Lexicon's public feed on every visit. In Lexicon, mark a book Reading or Finished on its source page to move it between shelves, and tag anything `Private` to keep it off the site. The paperbacks at the bottom are `LIBRARY`, the ones from my shelf at home. They don't open, unless Lexicon has the same title: then that copy moves up to the reading shelf, in its own jacket, and opens to my notes.
 
 My two favorite books ever have a shelf of their own, in `FAVORITES`. Their covers are drawn in code, in `COVERS` in `js/textures.js`.
 

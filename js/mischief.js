@@ -44,7 +44,7 @@ export function createMischief({ studio, room, tower, states, basket, calm, port
         s.rest.at.copy(s.group.position);
         s.rest.turn.copy(s.group.quaternion);
         s.out.set(0, 1, 0);
-        s.lift = 0;
+        s.lift = s.cant = 0;
         boxFor(s);
       },
     })),
