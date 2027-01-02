@@ -95,6 +95,7 @@ async function main() {
   const arriving = loadFeed(); // while the fonts load
   await Promise.race([
     Promise.all([
+      document.fonts.load('400 40px "Newsreader"'),
       document.fonts.load('500 40px "Newsreader"'),
       document.fonts.load('italic 400 40px "Newsreader"'),
     ]),
@@ -262,7 +263,7 @@ async function main() {
     proxy.position.x = -b / 2;
     g.add(proxy);
 
-    const state = { book, own, group: g, hinge, uSelf, slot, meshes, W, H, T, b, lift: 0, mats: Object.values(mats), colour: new THREE.Color(book.cloth), shelf: { at, turn }, rest: { at: at.clone(), turn: turn.clone() }, out: vec(0, 0, 1) };
+    const state = { book, own, group: g, hinge, uSelf, slot, meshes, W, H, T, b, lift: 0, cant: 0, side: index % 2 ? -1 : 1, mats: Object.values(mats), colour: new THREE.Color(book.cloth), shelf: { at, turn }, rest: { at: at.clone(), turn: turn.clone() }, from: null, out: vec(0, 0, 1) };
     proxy.userData.state = state;
     state.proxy = proxy;
     state.ghost = (on) => state.mats.forEach((m) => { m.colorWrite = m.depthWrite = !on; });
@@ -382,20 +383,28 @@ async function main() {
   }
 
   function place(s) {
-    s.group.position.copy(s.rest.at).addScaledVector(s.out, s.lift * 0.42);
+    s.group.position.copy(s.rest.at).addScaledVector(s.out, s.lift * 0.62);
     s.group.quaternion.copy(s.rest.turn);
+    if (s.out.z > 0.5 && s.cant) {
+      s.group.position.x += s.cant * 0.38;
+      q.setFromAxisAngle(UP, s.cant * 0.14);
+      s.group.quaternion.premultiply(q);
+    }
     s.group.updateMatrixWorld(true);
     boxFor(s);
   }
 
+  const drawn = vec();
   function hold(s) {
     const pull = smooth(span(progress, 0, 0.42));
     const turn = smooth(span(progress, 0.2, 0.8));
     const lid = smooth(span(progress, 0.56, 1));
     aim();
     const to = openPose(s);
-    s.group.position.copy(s.rest.at).addScaledVector(s.out, pull * (s.W + 0.5) * (1 - turn) + turn * (s.W + 0.5)).lerp(to.at, turn);
-    s.group.quaternion.copy(s.rest.turn).slerp(to.turn, turn);
+    const start = s.from ?? s.rest;
+    drawn.copy(s.rest.at).addScaledVector(s.out, s.W + 0.5);
+    s.group.position.copy(start.at).lerp(drawn, pull).lerp(to.at, turn);
+    s.group.quaternion.copy(start.turn).slerp(to.turn, turn);
     s.hinge.rotation.y = -Math.PI * lid;
     s.uSelf.value = progress > 0.3 ? -2 : s.slot; // in the hand, nothing stands near it
     s.group.updateMatrixWorld(true);
@@ -422,6 +431,7 @@ async function main() {
   function open(s) {
     if (current || mischief.busy) return;
     current = s;
+    s.from = { at: s.group.position.clone(), turn: s.group.quaternion.clone() };
     wanted = 1;
     inviting = false;
     setHover(null);
@@ -433,6 +443,7 @@ async function main() {
 
   function close() {
     if (!current) return;
+    if (progress >= 0.8) current.from = null;
     wanted = 0;
     if (reader.isOpen) reader.close();
     remember(null);
@@ -462,7 +473,8 @@ async function main() {
       for (const mesh of s.meshes) mesh.layers.disable(1);
       current = null;
       s.uSelf.value = s.slot;
-      s.lift = 0;
+      if (!s.from) s.lift = s.cant = 0;
+      s.from = null;
       place(s);
       rearrange();
     }
@@ -674,10 +686,10 @@ async function main() {
   $('#zoom-in').addEventListener('click', () => zoom(0.68));
   $('#zoom-out').addEventListener('click', () => zoom(1.47));
 
-  /* ---------- An invitation, without a word ----------
-     The camera drifts in while the books slide out one after another and back,
-     like a hand run along them. One stays half drawn, as if somebody had just
-     been reaching for it. Every so often another stirs, until a book is opened. */
+  /* ---------- An invitation ----------
+     Once the room has faded in, the books slide out one after another and back
+     with a slight turn so the silhouette shifts even from across the room. One
+     stays half drawn and angled toward the light until a book is opened. */
   const mine = states.filter((s) => s.own).reverse(); // top of the shelf first
   const offered = mine.find((s) => s.book.id === 'agents') ?? mine[0];
   let inviting = true;
@@ -685,15 +697,15 @@ async function main() {
   let stirring = 0;
   const arrive = performance.now();
   function nudge(s, now) {
-    if (!inviting) return 0;
-    const turn = 1300 + mine.indexOf(s) * 85;
-    if (s === offered && (reduceMotion || now - arrive > turn + 200)) return 1.25;
-    if (reduceMotion || !s.own) return 0;
-    if (now - arrive > turn && now - arrive < turn + 300) return 1;
-    return stirAt && s === mine[stirring] && now - stirAt < 700 ? 0.8 : 0;
+    if (!inviting) return [0, 0];
+    const turn = 1750 + mine.indexOf(s) * 95;
+    if (s === offered && (reduceMotion || now - arrive > turn + 220)) return [1.45, 1.15];
+    if (reduceMotion || !s.own) return [0, 0];
+    if (now - arrive > turn && now - arrive < turn + 420) return [1.1, s.side * 0.72];
+    return stirAt && s === mine[stirring] && now - stirAt < 1000 ? [1, s.side * 0.75] : [0, 0];
   }
   function invite(now) {
-    if (!inviting || reduceMotion || hovered || drag || now - arrive < 9000 || now - stirAt < 6500) return;
+    if (!inviting || reduceMotion || hovered || drag || now - arrive < 5500 || now - stirAt < 5000) return;
     stirAt = now;
     do stirring = (stirring + 5) % mine.length;
     while (mine[stirring] === offered && mine.length > 1);
@@ -733,9 +745,13 @@ async function main() {
     }
     invite(now);
     for (const s of states) {
-      const to = Math.max(s === hovered ? 1 : 0, nudge(s, now));
-      if (s === current || s.lift === to || mischief.busy) continue;
-      s.lift = chase(s.lift, to, 1 - Math.exp(-dt / (s === hovered ? 85 : 170)), 0.002);
+      const [nLift, nCant] = nudge(s, now);
+      const toLift = s === hovered ? Math.max(1, nLift + 0.2) : nLift;
+      const toCant = s === hovered ? (inviting && s === offered ? 1.25 : s.side * 0.45) : nCant;
+      if (s === current || (s.lift === toLift && s.cant === toCant) || mischief.busy) continue;
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt / (s === hovered ? 85 : 170));
+      s.lift = chase(s.lift, toLift, k, 0.002);
+      s.cant = chase(s.cant, toCant, k, 0.002);
       place(s);
       changed = reshade = true;
     }

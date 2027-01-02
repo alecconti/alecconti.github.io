@@ -29,19 +29,26 @@ export function noteLabel(text) {
   return texture(c);
 }
 
-export function greeting(text) {
-  const [c, x] = sheet(2048, 420);
+export function greeting(text, sub) {
+  const [c, x] = sheet(2048, sub ? 650 : 420);
   x.fillStyle = '#000';
-  x.fillRect(0, 0, 2048, 420);
+  x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = '#fff';
   x.textAlign = 'center';
   let size = 380;
   do x.font = `400 ${(size -= 4)}px "Newsreader", "Iowan Old Style", Georgia, serif`;
   while (x.measureText(text).width > 1990);
   x.fillText(text, 1024, 300);
+  if (sub) {
+    x.fillStyle = '#eaeaea';
+    let subSize = 172;
+    do x.font = `italic 400 ${(subSize -= 2)}px "Newsreader", "Iowan Old Style", Georgia, serif`;
+    while (x.measureText(sub).width > 1820);
+    x.fillText(sub, 1024, 535);
+  }
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
-  return { texture: t, aspect: 2048 / 420 };
+  return { texture: t, aspect: c.width / c.height };
 }
 
 /** A picture from img/, on a plain sheet until it arrives. */
