@@ -265,10 +265,11 @@ export function buildRoom(studio, look, tower, { narrow, calm }) {
   }
 
   /* The greeting, painted on the wall */
-  const hello = greeting('Hi, I’m Alec.');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const hello = greeting('Hi, I’m Alec.', coarse ? 'Tap a book to read.' : 'Click a book to read.');
   const wide = narrow ? 9.4 : 7.6;
   const ink = material('plain', { color: '#37322c', alphaMap: hello.texture, transparent: true, roughness: 0.75 });
-  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, narrow ? 20.4 : 7.7, 0.012).castShadow = false;
+  put(new THREE.PlaneGeometry(wide, wide / hello.aspect), ink, narrow ? -0.3 : 6.5, narrow ? 20.9 : 7.35, 0.012).castShadow = false;
 
   things.push({ name: 'cactus', x: 0, y: tower.top + 1.2, w: 2.4, h: 3.2 });
   return { things, touchable, cactus, ficus, bird, pictures, briefcase: placed };
